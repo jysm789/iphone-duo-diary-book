@@ -712,7 +712,7 @@ function notionRequest(url, opts){
         var data = null;
         try{ data = JSON.parse(txt); }catch(e){}
         if(!res.ok){ reject(new Error('HTTP ' + res.status + (data && data.error ? ' · ' + data.error : ''))); return; }
-        if(!data){ reject(new Error('프록시 응답을 읽지 못했습니다 · URL을 확인하세요')); return; }
+        if(!data){ reject(new Error('프록시가 JSON을 돌려주지 않았습니다 · 배포 액세스 권한을 “모든 사용자”로 확인하세요')); return; }
         if(data.ok === false){ reject(new Error(data.error || '프록시 오류')); return; }
         resolve(data);
       });
