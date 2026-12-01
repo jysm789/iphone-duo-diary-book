@@ -340,6 +340,13 @@ input[type=time]::-webkit-calendar-picker-indicator,input[type=date]::-webkit-ca
 .setrow .sr{flex:0 0 auto;display:flex;gap:5px;align-items:center}
 .namein{width:150px;border:0;border-bottom:1px solid #DCD5C8;background:transparent;font-size:11.5px;padding:3px 0;outline:none;text-align:right}
 .namein:focus{border-bottom-color:#9A948A}
+.nurl{display:block;width:100%;margin-top:7px;border:1px solid #DCD5C8;background:#FFFDF8;border-radius:3px;font-family:inherit;font-size:9.5px;line-height:1.45;color:#4A453C;letter-spacing:.01em;padding:6px 7px;outline:none}
+.nurl:focus{border-color:#A9A296;background:#fff}
+.nbadge{display:inline-block;font-size:8px;letter-spacing:.08em;border:1px solid #DAD3C6;border-radius:9px;padding:2px 7px;color:#8C867C;background:#F3EFE7;white-space:nowrap}
+.nbadge.ok{background:#E8EFE2;border-color:#C8D7BD;color:#3F5A33}
+.nbadge.err{background:#F7E5E0;border-color:#E2C3B9;color:#8A3A28}
+.nbadge.busy{background:#F5EEDB;border-color:#E1D3AD;color:#7A6528}
+.nmsg{font-size:9px;color:#8C867C;line-height:1.55;margin-top:3px;word-break:break-word;max-width:230px}
 .guide{font-size:10px;line-height:1.8;color:#5E594F;background:#F7F3EB;border:1px solid var(--line);border-radius:3px;padding:10px 11px;margin-top:8px}
 .guide b{display:block;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#8C867C;margin-bottom:4px}
 .guide ol{margin:0;padding-left:15px}
@@ -585,11 +592,271 @@ function loadState(){
 }
 var saveTimer = null;
 function saveNow(){
-  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+  var raw = '';
+  try{ raw = JSON.stringify(state); localStorage.setItem(STORE_KEY, raw); }catch(e){}
+  notionTouch(raw);
 }
 function saveSoon(){
   if(saveTimer) clearTimeout(saveTimer);
   saveTimer = setTimeout(saveNow, 220);
+}
+
+/* ---------------- NOTION SYNC ----------------
+   노션 DB ↔ 이 브라우저(localStorage) 양방향 동기화
+   · 기록이 바뀌면 1.5초 디바운스 뒤 POST (Content-Type: text/plain 으로 preflight 회피)
+   · 앱 시작 / [지금 동기화] → GET 으로 최신 updatedAt 비교 후 필요하면 적용
+   · 실제 노션 API 호출은 Google Apps Script 프록시(notion-sync-gas.gs)가 담당
+   -------------------------------------------- */
+var NOTION_CFG_KEY = 'iphone_duo_diary_notion_v1';
+var NOTION_ROW_KEY = 'diary_state_v1';
+var notion = {
+  url:'', auto:true, status:'off', message:'', lastSync:'', lastPush:'', base:'', sig:'',
+  dirty:false, busy:false, timer:null, suppress:true
+};
+
+function notionLoadCfg(){
+  try{
+    var raw = localStorage.getItem(NOTION_CFG_KEY);
+    if(!raw) return;
+    var o = JSON.parse(raw);
+    if(!o || typeof o !== 'object') return;
+    if(typeof o.url === 'string') notion.url = o.url;
+    if(typeof o.auto === 'boolean') notion.auto = o.auto;
+    if(typeof o.status === 'string') notion.status = (o.status === 'busy' ? 'off' : o.status);
+    if(typeof o.message === 'string') notion.message = o.message;
+    if(typeof o.lastSync === 'string') notion.lastSync = o.lastSync;
+    if(typeof o.lastPush === 'string') notion.lastPush = o.lastPush;
+    if(typeof o.base === 'string') notion.base = o.base;
+    if(typeof o.dirty === 'boolean') notion.dirty = o.dirty;
+  }catch(e){}
+}
+function notionSaveCfg(){
+  try{
+    localStorage.setItem(NOTION_CFG_KEY, JSON.stringify({
+      url:notion.url, auto:notion.auto, status:notion.status, message:notion.message,
+      lastSync:notion.lastSync, lastPush:notion.lastPush, base:notion.base, dirty:notion.dirty
+    }));
+  }catch(e){}
+}
+function notionOn(){ return !!notion.url; }
+function notionSig(v){ var s = String(v || ''); return s.length + ':' + h1(s); }
+function notionBadgeText(){
+  if(!notionOn()) return '연결 안 됨';
+  if(notion.busy) return '동기화 중';
+  if(notion.status === 'ok') return '동기화 완료';
+  if(notion.status === 'error') return '오류';
+  return '연결 안 됨';
+}
+function notionBadgeCls(){
+  if(!notionOn()) return 'off';
+  if(notion.busy) return 'busy';
+  if(notion.status === 'ok') return 'ok';
+  if(notion.status === 'error') return 'err';
+  return 'off';
+}
+function notionTime(iso){
+  if(!iso) return '—';
+  var d = new Date(iso);
+  if(isNaN(d.getTime())) return '—';
+  return pad2(d.getMonth()+1) + '.' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function notionUrlClean(u){
+  u = String(u || '').trim();
+  if(!u) return '';
+  if(!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  return u;
+}
+function notionRepaint(){
+  if(view !== 'SETTING') return;
+  var a = document.activeElement;
+  if(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) return;   /* 입력 중이면 화면을 건드리지 않음 */
+  render();
+}
+function notionSet(status, message, doRepaint){
+  notion.status = status;
+  notion.message = message || '';
+  notionSaveCfg();
+  if(doRepaint !== false) notionRepaint();
+}
+
+/* 변경 감지 → 자동 업로드 예약 */
+function notionTouch(raw){
+  if(notion.suppress) return;
+  var sig = notionSig(raw);
+  if(sig === notion.sig) return;
+  notion.sig = sig;
+  notion.dirty = true;
+  notionSaveCfg();
+  notionQueue();
+}
+function notionFlush(){
+  if(saveTimer){ clearTimeout(saveTimer); saveTimer = null; }
+  saveNow();
+}
+function notionQueue(){
+  if(notion.timer) clearTimeout(notion.timer);
+  notion.timer = null;
+  if(!notionOn() || !notion.auto) return;
+  if(notion.busy){ notion.timer = setTimeout(notionQueue, 2000); return; }
+  notion.timer = setTimeout(function(){ notionPush(false); }, 1500);
+}
+
+function notionRequest(url, opts){
+  return new Promise(function(resolve, reject){
+    var ctrl = null, killer = null;
+    try{ if(typeof AbortController === 'function'){ ctrl = new AbortController(); opts.signal = ctrl.signal; } }catch(e){}
+    if(ctrl){ killer = setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 30000); }
+    fetch(url, opts).then(function(res){
+      return res.text().then(function(txt){
+        if(killer) clearTimeout(killer);
+        var data = null;
+        try{ data = JSON.parse(txt); }catch(e){}
+        if(!res.ok){ reject(new Error('HTTP ' + res.status + (data && data.error ? ' · ' + data.error : ''))); return; }
+        if(!data){ reject(new Error('프록시 응답을 읽지 못했습니다 · URL을 확인하세요')); return; }
+        if(data.ok === false){ reject(new Error(data.error || '프록시 오류')); return; }
+        resolve(data);
+      });
+    }).catch(function(err){
+      if(killer) clearTimeout(killer);
+      if(err && err.name === 'AbortError'){ reject(new Error('응답 시간 초과 (30초)')); return; }
+      reject(new Error('네트워크 오류 · ' + ((err && err.message) ? err.message : 'fetch 실패')));
+    });
+  });
+}
+
+function notionPull(){
+  if(!notionOn()) return Promise.reject(new Error('프록시 URL을 먼저 넣어 주세요'));
+  var sep = notion.url.indexOf('?') >= 0 ? '&' : '?';
+  var url = notion.url + sep + 'key=' + encodeURIComponent(NOTION_ROW_KEY) + '&_=' + Date.now();
+  return notionRequest(url, { method:'GET', cache:'no-store', redirect:'follow' }).then(function(data){
+    var rec = null;
+    (data.records || []).forEach(function(r){ if(r && r.key === NOTION_ROW_KEY) rec = r; });
+    return rec;
+  });
+}
+
+async function notionPushRaw(){
+  var payload = JSON.stringify(state);
+  var stamp = new Date().toISOString();
+  var body = JSON.stringify({ key:NOTION_ROW_KEY, type:'state', payload:payload, updatedAt:stamp });
+  await notionRequest(notion.url, {
+    method:'POST',
+    headers:{ 'Content-Type':'text/plain;charset=utf-8' },
+    body: body,
+    redirect:'follow'
+  });
+  notion.base = stamp;
+  notion.lastPush = stamp;
+  notion.lastSync = stamp;
+  notion.sig = notionSig(payload);
+  notion.dirty = (notionSig(JSON.stringify(state)) !== notion.sig);   /* 올리는 사이 또 바뀌었으면 dirty 유지 */
+  notion.status = 'ok';
+  notionSaveCfg();
+  if(notion.dirty) notionQueue();
+  return { stamp:stamp, bytes:body.length };
+}
+
+async function notionPush(announce){
+  if(!notionOn() || notion.busy) return;
+  notion.busy = true;
+  notionSet('busy', '노션에 올리는 중…', false);
+  var r;
+  try{
+    r = await notionPushRaw();
+  }catch(err){
+    notion.busy = false;
+    notionSet('error', err.message, true);
+    if(announce) toast('노션 동기화 실패 · ' + err.message);
+    return;
+  }
+  notion.busy = false;
+  notion.message = '노션에 올렸습니다 · ' + Math.max(1, Math.round(r.bytes / 1024)) + 'KB';
+  notionSaveCfg();
+  notionRepaint();
+  if(announce) toast('노션 · 올렸습니다');
+}
+
+function notionApply(payloadText){
+  var o = JSON.parse(payloadText);
+  if(!o || typeof o !== 'object') throw new Error('노션 데이터 형식이 아닙니다');
+  notion.suppress = true;
+  state = normalize(o);
+  saveNow();
+  notion.suppress = false;
+  notion.sig = notionSig(JSON.stringify(state));
+  selNote = state.notes.length ? state.notes.slice().sort(function(a,b){ return String(b.updated).localeCompare(String(a.updated)); })[0].id : null;
+  render();
+}
+
+/* [지금 동기화] 내려받고 → 올리기 */
+async function notionSync(announce){
+  if(!notionOn()){ toast('프록시 URL을 먼저 넣어 주세요'); return; }
+  if(notion.busy){ toast('이미 동기화 중입니다'); return; }
+  /* 아직 저장 대기 중인 입력을 반영해 dirty 판단을 정확히 한다 */
+  notionFlush();
+  if(notion.timer){ clearTimeout(notion.timer); notion.timer = null; }
+  notion.busy = true;
+  notionSet('busy', '노션에서 확인하는 중…', true);
+  var note = '';
+  try{
+    var rec = await notionPull();
+    var remote = rec ? String(rec.updatedAt || '') : '';
+    var remoteNewer = !!remote && (!notion.base || remote > notion.base);
+    if(!rec || !rec.payload){
+      note = '노션에 처음 올렸습니다';
+    }else if(remoteNewer && notion.dirty){
+      note = '이 기기의 변경을 올렸습니다 (노션 쪽은 덮어씀)';
+    }else if(remoteNewer){
+      notionApply(rec.payload);
+      notion.base = remote;
+      notion.dirty = false;
+      notionSaveCfg();
+      note = '노션에서 최신 기록을 받아 적용했습니다';
+    }else{
+      note = '노션과 같습니다';
+    }
+    await notionPushRaw();
+  }catch(err){
+    notion.busy = false;
+    notionSet('error', err.message, true);
+    if(announce) toast('노션 동기화 실패 · ' + err.message);
+    return;
+  }
+  notion.busy = false;
+  notion.message = note + ' · ' + notionTime(notion.lastSync);
+  notionSaveCfg();
+  notionRepaint();
+  if(announce) toast('노션 · ' + note);
+}
+
+/* 앱을 열 때: 로컬에 안 올린 변경이 있으면 올리고, 없으면 최신을 내려받는다 */
+async function notionAutoPull(){
+  if(!notionOn() || notion.busy) return;
+  if(notion.dirty){ notionPush(false); return; }
+  notion.busy = true;
+  try{
+    var rec = await notionPull();
+    notion.busy = false;
+    if(!rec || !rec.payload){
+      notionSet('ok', '노션에 아직 기록이 없습니다 · [Pull & Push]로 올릴 수 있습니다', true);
+      return;
+    }
+    var remote = String(rec.updatedAt || '');
+    if(remote && (!notion.base || remote > notion.base)){
+      notionApply(rec.payload);
+      notion.base = remote;
+      notion.lastSync = remote;
+      notion.dirty = false;
+      notionSet('ok', '노션에서 최신 기록을 받았습니다', true);
+      toast('노션에서 최신 기록을 받았습니다');
+    }else{
+      notion.lastSync = notion.lastSync || remote;
+      notionSet('ok', '노션과 같은 상태입니다', true);
+    }
+  }catch(err){
+    notion.busy = false;
+    notionSet('error', err.message, true);
+  }
 }
 
 function dayD(k){
@@ -1588,6 +1855,27 @@ function settingView(){
     + '<div class="setrow"><div><div class="sl">전체 데이터 비우기</div><div class="sd">모든 기록을 지우고 빈 다이어리로</div></div>'
     +   '<div class="sr"><button class="btn danger" data-act="clear">비우기</button></div></div>'
     + '<div class="sec" style="margin-top:18px">'
+    +   '<div class="sech"><span class="lbl">NOTION SYNC</span><span class="tail"><span class="nbadge ' + notionBadgeCls() + '">' + notionBadgeText() + '</span></span></div>'
+    +   '<div class="setrow" style="display:block">'
+    +     '<div class="sl">노션 DB 동기화</div>'
+    +     '<div class="sd">기록 전체를 노션 데이터베이스의 한 행과 주고받습니다</div>'
+    +     '<input class="nurl" id="notionurl" data-t="notionurl" value="' + esc(notion.url) + '" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false" autocapitalize="off" autocomplete="off">'
+    +   '</div>'
+    +   '<div class="setrow"><div><div class="sl">자동 동기화</div><div class="sd">기록이 바뀌면 1.5초 뒤 노션에 올립니다</div></div>'
+    +     '<div class="sr"><button class="sw' + (notion.auto ? ' on' : '') + '" data-act="notion.auto">' + (notion.auto ? 'ON' : 'OFF') + '</button></div></div>'
+    +   '<div class="setrow"><div><div class="sl">지금 동기화</div><div class="sd">노션에서 최신을 내려받고 → 지금 화면을 다시 올립니다</div></div>'
+    +     '<div class="sr"><button class="btn dark" data-act="notion.sync">' + (notion.busy ? '동기화 중…' : 'Pull &amp; Push') + '</button></div></div>'
+    +   '<div class="setrow"><div><div class="sl">마지막 동기화</div><div class="nmsg">' + esc(notion.message || '아직 동기화한 적이 없습니다') + '</div></div>'
+    +     '<div class="sr muted" style="font-size:10px">' + notionTime(notion.lastSync) + '</div></div>'
+    +   '<div class="guide"><b>노션에 연결하는 법</b><ol>'
+    +   '<li>노션 <code>내 통합</code>에서 API 키를 만들고, 빈 데이터베이스를 하나 만든 뒤 <code>···</code> → <code>연결</code>로 그 통합을 추가</li>'
+    +   '<li><code>script.google.com</code> → 새 프로젝트 → <code>notion-sync-gas.gs</code> 붙여넣기 → 토큰·DB ID 채우기</li>'
+    +   '<li>배포 → 웹 앱 → 액세스 권한 <code>모든 사용자</code> → 나온 <code>/exec</code> 주소 복사</li>'
+    +   '<li>위 칸에 붙여넣고 <code>Pull &amp; Push</code> 한 번 누르면 끝</li>'
+    +   '</ol><p style="margin:7px 0 0;font-size:9.5px;color:#8A847A;line-height:1.7">기록은 먼저 이 기기 저장소에 남고, 노션을 통해 다른 기기·브라우저와 맞춰집니다. 노션 행의 Payload를 손으로 고치면 다음 동기화에서 덮어써집니다.</p>'
+    +   '</div>'
+    + '</div>'
+    + '<div class="sec" style="margin-top:18px">'
     +   '<div class="sech"><span class="lbl">NOTION EMBED</span><span class="tail">웹 주소 필요</span></div>'
     +   '<div class="guide"><b>노션에 넣기</b><ol>'
     +   '<li>이 HTML을 웹에 올립니다 (GitHub Pages · Netlify 등)</li>'
@@ -1758,6 +2046,18 @@ function bindValue(el){
       return;
     case 'calevent':
       return;
+    case 'notionurl': {
+      var nurl = String(v || '').trim();
+      if(nurl !== notion.url){
+        notion.url = notionUrlClean(nurl);
+        notion.base = '';
+        notion.lastSync = '';
+        notion.status = 'off';
+        notion.message = notion.url ? 'URL을 저장했습니다 · [Pull & Push]로 연결을 확인하세요' : '';
+        notionSaveCfg();
+      }
+      return;
+    }
     default: break;
   }
 
@@ -1984,6 +2284,19 @@ function handleAction(a, el){
       }
       break;
     }
+
+    case 'notion.auto': {
+      notion.auto = !notion.auto;
+      notion.message = notion.auto ? '자동 동기화를 켰습니다' : '자동 동기화를 껐습니다';
+      notionSaveCfg();
+      render();
+      if(notion.auto && notion.dirty) notionQueue();
+      break;
+    }
+    case 'notion.sync':
+      notionSync(true);
+      break;
+
     default: break;
   }
 }
@@ -2096,6 +2409,14 @@ try{
 buildTabs();
 render();
 selNote = state.notes.length ? state.notes.slice().sort(function(a,b){ return String(b.updated).localeCompare(String(a.updated)); })[0].id : null;
+
+/* 노션 동기화 초기화 (부팅 중 자동 저장은 dirty 로 치지 않음) */
+notionLoadCfg();
+notion.sig = notionSig(JSON.stringify(state));
+notion.suppress = false;
+if(notionOn() && notion.auto){
+  setTimeout(function(){ notionAutoPull(); }, 900);
+}
 
 if(!storageOK){
   setTimeout(function(){ toast('이 브라우저에서는 자동 저장이 제한됩니다 · SETTING에서 JSON으로 내보내세요'); }, 900);
