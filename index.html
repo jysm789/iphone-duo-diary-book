@@ -1,0 +1,2106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Diary Book">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F4F1EA">
+<title>Diary Book — iPhone Duo</title>
+<style>
+:root{
+  --bg:#F4F1EA;
+  --paper:#FAF8F4;
+  --line:#E5E0D8;
+  --line2:#EFEAE1;
+  --ink:#222222;
+  --muted:#777777;
+  --faint:#9A948A;
+  --tab:#EAE6DF;
+  --tabline:#DFD9CF;
+  --cream:#F3EFE7;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);font-size:13px;line-height:1.5;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  overscroll-behavior-y:none;
+}
+button,input,textarea,select{font-family:inherit;color:inherit;font-size:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+::selection{background:#E7DFD0}
+b,strong{font-weight:600}
+
+/* ---------- app frame ---------- */
+.app{display:flex;flex-direction:column;min-height:100vh;max-width:1300px;margin:0 auto;padding:18px 26px 30px}
+
+/* ---------- top bar ---------- */
+.topbar{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding:0 3px 13px;margin-right:36px}
+.brand{
+  font-family:"New York","Iowan Old Style",Palatino,Georgia,serif;
+  font-size:18px;letter-spacing:.005em;line-height:1.3;outline:none;display:inline-block;
+  padding:1px 0;border-bottom:1px solid transparent;max-width:60vw;
+}
+.brand:hover{border-bottom-color:#CFC8BA}
+.brand:focus{border-bottom-color:#B4AC9C}
+.brandmeta{font-size:8.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint);margin-top:4px}
+.navwrap{display:flex;align-items:center;gap:16px;padding-bottom:2px}
+.period{font-size:9.5px;letter-spacing:.17em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.navbtns{display:flex;align-items:center;gap:3px}
+.navbtn{font-size:9px;letter-spacing:.13em;color:#5E594F;padding:5px 7px;border-radius:3px;transition:background .15s,color .15s;white-space:nowrap}
+.navbtn:hover{background:#E9E4DA;color:#111}
+.navbtn[disabled]{opacity:.28;cursor:default}
+.navbtn[disabled]:hover{background:none}
+.navsep{color:#C6BFB2;font-size:9px}
+
+/* ---------- book ---------- */
+.book{
+  position:relative;display:grid;grid-template-columns:1fr 30px 1fr;
+  width:100%;height:calc(100vh - 118px);height:calc(100dvh - 118px);min-height:560px;
+  background:var(--paper);
+  border:1px solid var(--tabline);border-radius:3px;
+  box-shadow:0 28px 54px -42px rgba(46,38,24,.55),0 2px 8px rgba(46,38,24,.05);
+}
+.page{
+  position:relative;overflow-y:auto;overflow-x:hidden;
+  padding:22px 26px 26px;scrollbar-width:thin;scrollbar-color:#DCD6C9 transparent;
+}
+.page::-webkit-scrollbar{width:6px;height:6px}
+.page::-webkit-scrollbar-thumb{background:#DED8CC;border-radius:3px}
+.page::-webkit-scrollbar-track{background:transparent}
+.page.right{padding-left:24px;padding-right:22px}
+.spine{
+  position:relative;z-index:2;
+  background:linear-gradient(90deg,#E9E3D8 0%,#F4F0E8 26%,#FFFDF8 50%,#F2EDE4 76%,#E7E1D5 100%);
+  border-left:1px solid var(--line);border-right:1px solid var(--line);
+  box-shadow:inset 0 0 26px rgba(120,104,76,.13);
+}
+.spine i{position:absolute;top:0;bottom:0;width:26px;pointer-events:none;display:block}
+.spine i.l{right:100%;background:linear-gradient(90deg,rgba(70,60,40,0),rgba(70,60,40,.055))}
+.spine i.r{left:100%;background:linear-gradient(270deg,rgba(70,60,40,0),rgba(70,60,40,.065))}
+
+/* ---------- right index tabs ---------- */
+.tabs{position:absolute;right:-33px;top:16px;width:32px;display:flex;flex-direction:column;gap:3px;z-index:4}
+.tab{
+  writing-mode:vertical-rl;text-orientation:mixed;
+  display:flex;align-items:center;justify-content:center;
+  height:54px;flex:0 0 auto;font-size:9px;letter-spacing:.14em;
+  color:#5E594F;background:var(--tab);border:1px solid var(--tabline);border-left:0;
+  border-radius:0 3px 3px 0;transition:background .16s,color .16s;
+}
+.tab:hover{background:#E1DBD0}
+.tab.active{background:#222;color:#fff;border-color:#222}
+
+/* ---------- shared type ---------- */
+.ph{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:15px}
+.ph h2{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+.ph .big{font-family:"New York","Iowan Old Style",Palatino,Georgia,serif;font-size:25px;font-weight:500;letter-spacing:0}
+.ph .phsub{font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--faint);padding-top:4px;text-align:right;white-space:nowrap}
+.lbl{font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:#8C867C;font-weight:600}
+.muted{color:var(--muted)}
+.sec{margin-bottom:18px}
+.sec:last-child{margin-bottom:0}
+.sech{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:9px}
+.sech .tail{font-size:8.5px;letter-spacing:.06em;color:#A9A296}
+.pfoot{display:flex;justify-content:space-between;gap:10px;margin-top:22px;padding-top:9px;border-top:1px solid var(--line2);font-size:7.5px;letter-spacing:.18em;text-transform:uppercase;color:#BEB7AA}
+.empty{font-size:10.5px;color:#B5AE9F;padding:12px 0;line-height:1.7}
+.hint{font-size:10px;color:#8C867C;line-height:1.65}
+.dotsep{color:#CFC8BA;padding:0 4px}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex;align-items:center;gap:5px;border:1px solid #D8D1C4;border-radius:3px;
+  padding:6px 9px;font-size:9.5px;letter-spacing:.07em;background:#FCFAF6;color:#3E3A33;
+  transition:background .15s,border-color .15s;white-space:nowrap;
+}
+.btn:hover{background:#F1ECE2;border-color:#C6BEAF}
+.btn.dark{background:#222;border-color:#222;color:#fff}
+.btn.dark:hover{background:#000}
+.btn.wide{width:100%;justify-content:center}
+.addbtn{
+  display:block;width:100%;text-align:left;font-size:9.5px;letter-spacing:.07em;color:#9A948A;
+  border:1px dashed #DCD5C8;border-radius:3px;padding:5px 8px;margin-top:7px;transition:.15s;
+}
+.addbtn:hover{border-color:#B9B2A4;color:#222;background:#FBF9F4}
+.xbtn{color:#C6BFB2;font-size:12px;line-height:1;padding:1px 3px;border-radius:2px;opacity:0;transition:opacity .12s,color .12s;flex:0 0 auto}
+.listrow:hover .xbtn,.gitem:hover .xbtn,.noteitem:hover .xbtn,.hcard:hover .hx{opacity:1}
+.xbtn:hover{color:#111}
+.inline{width:100%;border:0;border-bottom:1px solid #DCD5C8;background:transparent;padding:4px 0;font-size:11.5px;outline:none}
+.inline:focus{border-bottom-color:#9A948A}
+.inline::placeholder{color:#C2BBAD}
+select.mini{border:1px solid #DCD5C8;border-radius:3px;background:#FCFAF6;font-size:10px;padding:3px 5px;outline:none}
+.row{display:flex;gap:7px;align-items:center}
+.row.end{justify-content:flex-end}
+
+/* ---------- habit ---------- */
+.stats{display:flex;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:16px}
+.stat{flex:1;padding:8px 10px 8px 0;min-width:0}
+.stat+.stat{border-left:1px solid var(--line2);padding-left:11px}
+.stat b{display:block;font-size:18px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.stat b i{font-style:normal;font-size:10px;font-weight:400;color:#9A948A;margin-left:1px}
+.stat span{display:block;font-size:8.5px;color:var(--muted);letter-spacing:.02em;margin-top:2px}
+.grassbox{padding:2px 0 0}
+.gmonths{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;height:9px;margin-bottom:3px}
+.gmonths span{font-size:7px;letter-spacing:0;color:#A29B8C;white-space:nowrap;overflow:visible}
+.grass{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;height:86px}
+.gcell{aspect-ratio:auto;border-radius:1.5px;background:#EDE8DE}
+.gcell.l1{background:#D8D0C0}
+.gcell.l2{background:#A79E8C}
+.gcell.l3{background:#2B2A26}
+.glegend{display:flex;align-items:center;gap:4px;justify-content:flex-end;margin-top:6px}
+.glegend span{font-size:7.5px;color:#A29B8C;letter-spacing:.04em}
+.glegend i{width:6px;height:6px;border-radius:1px;display:block;background:#EDE8DE}
+.glegend i.l1{background:#D8D0C0}.glegend i.l2{background:#A79E8C}.glegend i.l3{background:#2B2A26}
+table.hgrid{width:100%;border-collapse:collapse;table-layout:fixed}
+.hgrid th,.hgrid td{padding:0;height:18px;font-weight:400}
+.hgrid col.hnamec{width:80px}
+.hgrid .hname{text-align:left;font-size:9.5px;color:#5E594F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px}
+.hgrid .hname b{font-weight:600;color:#8C867C;font-size:8px;margin-right:4px;letter-spacing:.02em}
+.hgrid .hday{font-size:6.5px;color:#B0A99C;text-align:center}
+.hgrid td.c{text-align:center;vertical-align:middle}
+.hgrid .hd{width:6px;height:6px;border-radius:50%;display:inline-block;background:#E9E4D9}
+.hgrid .hd.on{background:#222}
+.hcat{font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:#8C867C;border-bottom:1px solid var(--line);padding-bottom:5px;margin:14px 0 8px;display:flex;justify-content:space-between}
+.hcat:first-of-type{margin-top:0}
+.hcat .cnt{letter-spacing:.02em;color:#B0A99C}
+.hcards{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.hcard{border:1px solid var(--line);border-radius:3px;padding:8px 8px 7px;background:#FCFAF6;position:relative;display:flex;flex-direction:column;gap:3px}
+.hcard .hn{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;letter-spacing:-.01em;padding-right:16px}
+.hcard .hic{width:15px;height:15px;border-radius:2px;border:1px solid #DAD3C6;display:inline-flex;align-items:center;justify-content:center;font-size:6.5px;letter-spacing:.02em;color:#5E594F;flex:0 0 auto;background:#F3EFE7}
+.hcard .hs{font-size:7.5px;color:#B0A99C;letter-spacing:.02em}
+.hcard .hp{font-size:8.5px;color:#5E594F;margin-top:2px}
+.hcard .hp b{font-weight:600}
+.hcard .hx{position:absolute;right:3px;top:2px}
+.sw{font-size:7.5px;letter-spacing:.09em;border:1px solid #DAD3C6;border-radius:9px;padding:2px 6px;color:#9A948A;background:#F3EFE7;transition:.15s;align-self:flex-start;margin-top:3px}
+.sw.on{background:#222;color:#fff;border-color:#222}
+.addform{margin-top:14px;border-top:1px solid var(--line);padding-top:11px}
+.addform .row{margin-top:7px}
+
+/* ---------- day ---------- */
+.dayhead{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:13px}
+.dayhead h2{margin:0;font-family:"New York","Iowan Old Style",Palatino,Georgia,serif;font-size:26px;font-weight:500;letter-spacing:0;line-height:1}
+.dayhead .dow{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);padding-bottom:5px}
+.dayhead .dr{text-align:right;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.datein{border:0;background:transparent;font-size:9px;letter-spacing:.06em;color:#9A948A;outline:none;width:118px;text-align:right;padding:0}
+.drow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line2)}
+.timein{font-size:12px;border:0;border-bottom:1px solid var(--line);background:transparent;padding:2px 0;width:46px;letter-spacing:.05em;outline:none;text-align:left}
+.timein::placeholder{color:#C9C2B4;letter-spacing:.02em}
+.timein:focus{border-bottom-color:#9A948A}
+.timein.small{width:40px;font-size:10.5px;border-bottom:0;color:#8C867C;padding-top:1px;letter-spacing:.03em}
+input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;min-width:0}
+input[type=time]::-webkit-calendar-picker-indicator,input[type=date]::-webkit-calendar-picker-indicator{opacity:.35;cursor:pointer}
+.badge{font-size:8px;letter-spacing:.07em;border:1px solid #DAD3C6;border-radius:10px;padding:2px 7px;color:#5E594F;background:var(--cream);white-space:nowrap}
+.habrow{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line2);flex-wrap:wrap}
+.habicons{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+.hb{width:20px;height:20px;border:1px solid #DAD3C6;border-radius:2px;font-size:7px;letter-spacing:.01em;color:#A29B8C;background:#F7F3EC;display:inline-flex;align-items:center;justify-content:center;transition:.12s}
+.hb:hover{border-color:#B4AC9C;color:#222}
+.hb.on{background:#222;border-color:#222;color:#fff}
+.hbcount{font-size:8.5px;color:#9A948A;letter-spacing:.06em;margin-left:auto}
+.field{border-top:1px solid var(--line);padding-top:7px;margin-top:11px}
+.field .lbl{display:block;margin-bottom:4px}
+.field:first-of-type{border-top:0}
+.ta{width:100%;border:0;background:transparent;resize:none;font-size:12px;line-height:1.62;padding:0;min-height:17px;outline:none;overflow:hidden;color:#35312C;display:block}
+.field .ta{min-height:34px}
+.ta.lg{min-height:142px}
+.ta::placeholder{color:#C4BDAF}
+.ta.small{font-size:10.5px}
+.ta.tiny{font-size:9.5px;line-height:1.7}
+.listrow{display:flex;align-items:flex-start;gap:7px;padding:5px 0;border-bottom:1px solid var(--line2)}
+.listrow:last-child{border-bottom:0}
+.evt-txt{flex:1;font-size:11.5px;border:0;background:transparent;outline:none;padding:0;min-width:0;color:#35312C}
+.evt-txt::placeholder{color:#C4BDAF}
+.todo-txt{flex:1;font-size:11.5px;border:0;background:transparent;outline:none;padding:0;min-width:0;color:#35312C}
+.todo-txt::placeholder{color:#C4BDAF}
+.done .todo-txt,.done .evt-txt{color:#ADA695;text-decoration:line-through}
+.chk{width:11px;height:11px;border:1px solid #C9C2B4;border-radius:2px;flex:0 0 auto;margin-top:3px;position:relative;background:#fff}
+.chk.on{background:#222;border-color:#222}
+.chk.on::after{content:"";position:absolute;left:3px;top:1px;width:3px;height:6px;border:1px solid #fff;border-width:0 1px 1px 0;transform:rotate(42deg)}
+.cnt{font-size:8.5px;color:#B0A99C;letter-spacing:.04em}
+.todohead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px}
+
+/* ---------- week ---------- */
+.wday{padding:9px 0 7px;border-top:1px solid var(--line)}
+.wday:first-of-type{border-top:1px solid var(--line)}
+.wdhead{display:flex;align-items:baseline;gap:6px}
+.wdnum{font-family:"New York","Iowan Old Style",Palatino,Georgia,serif;font-size:17px;line-height:1;padding:0;color:#222}
+.wdnum:hover{text-decoration:underline;text-underline-offset:2px}
+.wdow{font-size:8px;letter-spacing:.15em;color:#9A948A}
+.wdmo{margin-left:auto;font-size:7.5px;letter-spacing:.12em;color:#C2BBAD}
+.wdmeta{font-size:9.5px;color:#8C867C;margin:3px 0 3px;line-height:1.45;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.wquick{width:100%;font-size:10.5px;border:0;border-bottom:1px dotted #E2DCCF;background:transparent;padding:2px 0 3px;outline:none;color:#3A3630}
+.wquick:focus{border-bottom-color:#B4AC9C}
+.wquick::placeholder{color:#C9C2B4}
+.wstat{display:flex;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:14px}
+.wstat div{flex:1;padding:7px 0}
+.wstat div+div{border-left:1px solid var(--line2);padding-left:10px}
+.wstat b{display:block;font-size:15px;font-weight:600;line-height:1.25}
+.wstat span{font-size:8px;color:var(--muted)}
+
+/* ---------- month ---------- */
+.mhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:9px;margin-bottom:12px}
+.mhead h2{margin:0;font-family:"New York","Iowan Old Style",Palatino,Georgia,serif;font-size:23px;font-weight:500;letter-spacing:.01em;line-height:1}
+.mhead .my{font-size:8.5px;letter-spacing:.18em;color:#A9A296;padding-bottom:3px}
+.calhead{display:grid;font-size:7.5px;letter-spacing:.13em;color:#A29B8C;padding-bottom:5px}
+.calhead.l{grid-template-columns:repeat(4,1fr)}
+.calhead.r{grid-template-columns:repeat(3,1fr)}
+.calhead span{text-align:center}
+.cal{border-top:1px solid var(--line);border-left:1px solid var(--line);display:grid;flex:1 1 auto;min-height:0}
+.cal.l{grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(70px,1fr)}
+.cal.r{grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(70px,1fr)}
+.cell{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px 4px 3px;position:relative;overflow:hidden;background:var(--paper);cursor:pointer;transition:background .12s}
+.cell:hover{background:#F6F2EA}
+.cell.out{background:#F7F4EE;cursor:default}
+.cell.out:hover{background:#F7F4EE}
+.cell.today{background:#F1EBDF}
+.cell.today:hover{background:#EEE7D9}
+.cell .dn{font-size:9px;color:#5E594F;letter-spacing:.02em;display:flex;align-items:center;gap:3px;line-height:1.2}
+.cell.out .dn{color:#CFC8BA}
+.cell .ldot{width:3px;height:3px;border-radius:50%;background:#222;display:inline-block}
+.cell .ce{font-size:7.5px;line-height:1.35;color:#6E6A63;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell .ce b{font-weight:600;color:#8C867C}
+.cell .cmore{font-size:7px;color:#B0A99C}
+.cell .cad{position:absolute;right:0;bottom:0;font-size:12px;line-height:1;color:#B4AC9C;padding:2px 5px;opacity:.4;transition:opacity .12s,color .12s}
+.cell:hover .cad{opacity:1;color:#222}
+@media (hover:none){.cell .cad{opacity:.55}}
+.cell .cadin{position:absolute;left:3px;right:3px;bottom:2px;font-size:8px;border:0;border-bottom:1px solid #B4AC9C;background:rgba(250,248,244,.96);outline:none;padding:1px 0}
+.cell .sun{color:#A98F7A}
+.mrow{display:grid;grid-template-columns:1fr 158px;gap:12px;align-items:stretch;flex:1 1 auto;min-height:0}
+.mrow > div{display:flex;flex-direction:column;min-height:0}
+.mside{border-left:1px solid var(--line2);padding-left:10px;display:flex;flex-direction:column;min-height:0}
+.mside .ta{flex:1 1 auto}
+.mside .lbl{display:block;margin-bottom:5px}
+.mgoal{display:flex;gap:5px;align-items:flex-start;padding:3px 0;font-size:9px;line-height:1.4;color:#4A463F;cursor:pointer}
+.mgoal .chk{width:9px;height:9px;margin-top:1px}
+.mgoal .gtext{flex:1;min-width:0;font-size:9px;line-height:1.4}
+.mgoal.on .gtext,.mgoal.on span{color:#ADA695;text-decoration:line-through}
+.mgoal:hover .xbtn{opacity:1}
+.mside .gtext{font-size:9px}
+.mside .mgoal{position:relative;padding-right:13px}
+.mside .mgoal .xbtn{position:absolute;right:0;top:0}
+.mside .addbtn{font-size:8px;padding:3px 5px;margin-top:5px}
+.mside .ta{font-size:9px;line-height:1.65;margin-top:2px;min-height:100px}
+
+/* ---------- year ---------- */
+.minis{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+.mini h4{margin:0 0 4px;font-size:10px;letter-spacing:.04em;font-weight:600;display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:3px}
+.mini h4 em{font-style:normal;font-size:7.5px;letter-spacing:.1em;color:#C2BBAD;font-weight:400}
+.mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px 0}
+.mgrid .mw{font-size:6px;text-align:center;color:#C2BBAD;padding-bottom:1px}
+.mgrid .md{font-size:7px;text-align:center;color:#9A948A;padding:1.5px 0;border-radius:2px;line-height:1.3}
+.mgrid .md.hs{background:#2B2A26;color:#fff}
+.mgrid .md.h{background:#EDE8DE;color:#6E6A63}
+.mgrid .md.td{outline:1px solid #B4AC9C;outline-offset:-1px}
+.yth{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:8px;color:#A29B8C;margin-top:10px}
+.yth i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:3px;vertical-align:-1px}
+
+/* ---------- notes ---------- */
+.nsearch{display:flex;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px;gap:6px;align-items:center}
+.nsearch .inline{border-bottom:0}
+.noteitem{padding:8px 8px 7px;border-left:2px solid transparent;border-bottom:1px solid var(--line2);cursor:pointer;transition:background .12s;position:relative}
+.noteitem:hover{background:#F6F2EA}
+.noteitem.on{border-left-color:#222;background:#F4EFE4}
+.noteitem .nt{font-size:11.5px;font-weight:600;letter-spacing:-.01em;padding-right:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.noteitem .np{font-size:9px;color:#9A948A;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.noteitem .nd{font-size:7.5px;letter-spacing:.08em;color:#C2BBAD;margin-top:3px}
+.noteitem .xbtn{position:absolute;right:3px;top:6px}
+.ntitle{width:100%;border:0;background:transparent;font-size:16px;font-weight:600;letter-spacing:-.01em;outline:none;padding:0 0 8px}
+.ntitle::placeholder{color:#C9C2B4}
+.nbody{width:100%;border:0;background:transparent;resize:none;font-size:12px;line-height:1.75;outline:none;padding:0;min-height:330px;color:#35312C}
+.nbody::placeholder{color:#C9C2B4}
+.nmeta{font-size:7.5px;letter-spacing:.1em;text-transform:uppercase;color:#C2BBAD;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px;display:flex;justify-content:space-between}
+
+/* ---------- goal ---------- */
+.gitem{display:flex;gap:8px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line2);position:relative}
+.gitem:last-child{border-bottom:0}
+.gtext{flex:1;font-size:11.5px;line-height:1.5;color:#35312C;min-width:0;border:0;background:transparent;outline:none;padding:0}
+.gtext::placeholder{color:#C4BDAF}
+.gitem.on .gtext{color:#ADA695;text-decoration:line-through}
+.gsmall{font-size:8px;color:#B0A99C;letter-spacing:.06em;margin-top:3px}
+.glabel{display:block;width:100%;border:0;background:transparent;outline:none;font-size:7.5px;letter-spacing:.14em;text-transform:uppercase;color:#B0A99C;padding:0;margin-top:3px}
+.glabel::placeholder{color:#CFC8BA;letter-spacing:.1em}
+.slider{-webkit-appearance:none;appearance:none;width:100%;height:2px;background:#E2DCCF;border-radius:2px;outline:none;margin:9px 0 2px}
+.slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:11px;border-radius:50%;background:#222;border:2px solid #FAF8F4;box-shadow:0 0 0 1px #222;cursor:pointer}
+.slider::-moz-range-thumb{width:9px;height:9px;border-radius:50%;background:#222;border:2px solid #FAF8F4;box-shadow:0 0 0 1px #222;cursor:pointer}
+.pbar{height:2px;background:#E7E1D4;border-radius:2px;margin-top:6px;overflow:hidden}
+.pbar i{display:block;height:100%;background:#222}
+.goalrow{display:flex;gap:8px;align-items:baseline}
+.pct{font-size:8.5px;color:#8C867C;letter-spacing:.04em;white-space:nowrap}
+.gsum{display:flex;justify-content:space-between;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px 0;margin-bottom:14px;font-size:8.5px;color:var(--muted)}
+.gsum b{font-size:14px;color:#222;font-weight:600;margin-right:3px}
+
+/* ---------- setting ---------- */
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line2)}
+.setrow:last-child{border-bottom:0}
+.setrow .sl{font-size:11.5px;font-weight:600;letter-spacing:-.01em}
+.setrow .sd{font-size:9px;color:#9A948A;margin-top:2px;line-height:1.5}
+.setrow .sr{flex:0 0 auto;display:flex;gap:5px;align-items:center}
+.namein{width:150px;border:0;border-bottom:1px solid #DCD5C8;background:transparent;font-size:11.5px;padding:3px 0;outline:none;text-align:right}
+.namein:focus{border-bottom-color:#9A948A}
+.guide{font-size:10px;line-height:1.8;color:#5E594F;background:#F7F3EB;border:1px solid var(--line);border-radius:3px;padding:10px 11px;margin-top:8px}
+.guide b{display:block;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#8C867C;margin-bottom:4px}
+.guide ol{margin:0;padding-left:15px}
+.guide code{font-size:9px;background:#EFEADE;padding:1px 4px;border-radius:2px;letter-spacing:.02em}
+.danger{color:#8A4B3D;border-color:#E0CFC7}
+.danger:hover{background:#F7EDE9;border-color:#D3B9AE}
+.impbox{display:none;margin-top:6px}
+.impbox.on{display:block}
+.impbox textarea{width:100%;height:74px;border:1px solid #DCD5C8;border-radius:3px;font-size:9.5px;padding:6px;background:#fff;outline:none;resize:vertical;font-family:ui-monospace,Menlo,monospace}
+
+/* ---------- toast ---------- */
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);
+  background:rgba(30,29,26,.94);color:#fff;font-size:10.5px;letter-spacing:.03em;
+  padding:8px 14px;border-radius:20px;opacity:0;pointer-events:none;transition:.22s;z-index:200;
+  box-shadow:0 8px 24px -8px rgba(0,0,0,.4);
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- responsive ---------- */
+.pagefill{display:flex;flex-direction:column;height:100%;min-height:0}
+.pagefill .grow{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+@media (max-width:900px){
+  .mrow{grid-template-columns:1fr}
+  .mside{border-left:0;border-top:1px solid var(--line);padding-left:0;padding-top:10px;margin-top:10px}
+  .mside .ta{min-height:60px}
+}
+@media (max-width:900px){.pagefill{height:auto}.pagefill .grow{display:block}}
+@media (max-width:699px){
+  .app{padding:13px 12px 86px;min-height:100vh}
+  .topbar{margin-right:0;padding-bottom:9px;align-items:center;gap:10px}
+  .brand{font-size:16px;max-width:52vw}
+  .brandmeta{font-size:7.5px;letter-spacing:.15em}
+  .navwrap{gap:8px}
+  .period{font-size:8px;letter-spacing:.1em}
+  .navbtn{font-size:8px;padding:4px 5px}
+  .book{display:block;height:auto;min-height:0;border-radius:3px}
+  .spine{display:none}
+  .spine i{display:none}
+  .page{overflow:visible;height:auto;padding:16px 16px 22px;border-bottom:1px solid var(--line)}
+  .page.right{padding:16px 16px 24px}
+  .page:last-child{border-bottom:0}
+  .tabs{
+    position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;flex-direction:row;gap:0;
+    background:rgba(244,241,234,.96);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    border-top:1px solid var(--tabline);padding:0;z-index:100;overflow-x:auto;
+    box-shadow:0 -8px 20px -18px rgba(0,0,0,.5);
+  }
+  .tab{
+    writing-mode:horizontal-tb;text-orientation:initial;height:50px;min-width:0;flex:1 1 0;
+    border:0;border-left:1px solid var(--line2);border-radius:0;font-size:7px;letter-spacing:.02em;padding:0 1px;
+  }
+  .tab:first-child{border-left:0}
+  .tab.active{background:#222;color:#fff}
+  .cal.l,.cal.r{grid-auto-rows:76px}
+  .grass{height:auto}
+  .gcell{aspect-ratio:1/1}
+  .calhead{font-size:7px}
+  .calhead.l span:nth-child(1){grid-column:1}
+  .mrow{grid-template-columns:1fr}
+  .cell .ce{font-size:7px}
+  .minis{grid-template-columns:1fr 1fr;gap:12px 10px}
+  .ph .big{font-size:22px}
+  .dayhead h2{font-size:23px}
+  .nbody{min-height:240px}
+  .ta,.evt-txt,.todo-txt{font-size:16px}
+  .book input,.book textarea,.book select,.topbar input{font-size:16px}
+  .book .ntitle{font-size:19px}
+  .book .timein.small{font-size:15px}
+  .book .wquick,.book .gtext{font-size:16px}
+  .stats .stat b{font-size:16px}
+  .hcard{padding:8px 7px}
+  .toast{bottom:62px}
+}
+@media (max-width:380px){
+  .hcards{grid-template-columns:1fr}
+  .minis{grid-template-columns:1fr}
+}
+@media (min-width:700px) and (max-height:700px){
+  .book{height:auto;min-height:calc(100vh - 118px)}
+  .page{max-height:calc(100vh - 120px)}
+}
+@media print{
+  .topbar,.tabs{display:none}
+  .book{box-shadow:none;height:auto}
+  .page{overflow:visible;height:auto}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div>
+      <div class="brand" id="brand" contenteditable="true" spellcheck="false" role="textbox" aria-label="다이어리 이름">Diary Book</div>
+      <div class="brandmeta" id="brandmeta">iPhone Duo · Diary</div>
+    </div>
+    <div class="navwrap">
+      <div class="period" id="period">—</div>
+      <div class="navbtns">
+        <button class="navbtn" data-act="prev" aria-label="이전">◀ <span>PREV</span></button>
+        <span class="navsep">·</span>
+        <button class="navbtn" data-act="next" aria-label="다음"><span>NEXT</span> ▶</button>
+      </div>
+    </div>
+  </header>
+  <div class="book" id="book">
+    <div class="page left" id="pageL"></div>
+    <div class="spine" aria-hidden="true"><i class="l"></i><i class="r"></i></div>
+    <div class="page right" id="pageR"></div>
+    <nav class="tabs" id="tabs" aria-label="다이어리 섹션"></nav>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<noscript><p style="padding:20px;font-size:12px">이 다이어리는 자바스크립트가 필요합니다.</p></noscript>
+<script>
+(function(){
+'use strict';
+
+/* =========================================================
+   Diary Book — iPhone Duo spread diary
+   single file · no dependencies · localStorage autosave
+   ========================================================= */
+
+var STORE_KEY = 'iphone_duo_diary_v1';
+var VIEWS = ['YEAR','MONTH','WEEK','DAY','NOTES','HABIT','GOAL','SETTING'];
+var MONTH_ABBR = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+var MONTH_WORD = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+var MONTH_KO = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+var DOW = ['MON','TUE','WED','THU','FRI','SAT','SUN'];
+var DOW_WORD = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+var CATS = ['건강관리','생활','마음','학습'];
+
+/* ---------------- utils ---------------- */
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+function ymd(d){ return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()); }
+function parseYmd(s){ var p = String(s||'').split('-'); if(p.length < 3) return new Date(); return new Date(+p[0], +p[1]-1, +p[2]); }
+function todayDate(){ var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+function todayKey(){ return ymd(todayDate()); }
+function addDays(d, n){ var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate()+n); return x; }
+function daysInMonth(y, m){ return new Date(y, m+1, 0).getDate(); }
+function startOfWeek(d){ var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); var o = (x.getDay()+6)%7; x.setDate(x.getDate()-o); return x; }
+function isoWeek(d){
+  var t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  var dn = (t.getUTCDay()+6)%7;
+  t.setUTCDate(t.getUTCDate()-dn+3);
+  var f = new Date(Date.UTC(t.getUTCFullYear(), 0, 4));
+  var fn = (f.getUTCDay()+6)%7;
+  f.setUTCDate(f.getUTCDate()-fn+3);
+  return { year: t.getUTCFullYear(), week: 1 + Math.round((t - f) / (7*864e5)) };
+}
+function weekKeyOf(d){ var i = isoWeek(d); return i.year + '-W' + pad2(i.week); }
+function monthKeyOf(d){ return d.getFullYear() + '-' + pad2(d.getMonth()+1); }
+function esc(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function uid(p){ return (p||'id') + '_' + Math.random().toString(36).slice(2,9); }
+function h1(s){ var h = 2166136261; for (var i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h,16777619); } return (h>>>0) / 4294967296; }
+function clamp(n, a, b){ return Math.max(a, Math.min(b, n)); }
+function $(sel, root){ return (root||document).querySelector(sel); }
+function $all(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); }
+
+/* ---------------- state ---------------- */
+var state = null;
+var view = 'DAY';
+var cur = todayDate();
+var monthAdd = null;      /* date key with an open inline event input */
+var noteQuery = '';
+var selNote = null;
+
+function blankDay(){
+  return { wake:'', bed:'', sleepJournal:'', morning:'', joy:'', reset:'', tomorrow:'', comment:'',
+           log:'', body:'', notes:'', events:[], todos:[] };
+}
+
+function normalize(o){
+  o = o || {};
+  o.title = (typeof o.title === 'string' && o.title.trim()) ? o.title : 'Diary Book';
+  o.habits = Array.isArray(o.habits) ? o.habits : [];
+  o.days = (o.days && typeof o.days === 'object') ? o.days : {};
+  o.weeks = (o.weeks && typeof o.weeks === 'object') ? o.weeks : {};
+  o.months = (o.months && typeof o.months === 'object') ? o.months : {};
+  o.years = (o.years && typeof o.years === 'object') ? o.years : {};
+  o.notes = Array.isArray(o.notes) ? o.notes : [];
+  o.goals = o.goals || {};
+  o.goals.long = Array.isArray(o.goals.long) ? o.goals.long : [];
+  o.goals.short = Array.isArray(o.goals.short) ? o.goals.short : [];
+  if(typeof o.goals.review !== 'string') o.goals.review = '';
+  o.habits.forEach(function(h){
+    if(!h.id) h.id = uid('h');
+    if(!h.log || typeof h.log !== 'object') h.log = {};
+    if(!h.category) h.category = '생활';
+    if(!h.icon) h.icon = String(h.name||'?').slice(0,2).toUpperCase();
+  });
+  Object.keys(o.days).forEach(function(k){
+    var d = o.days[k] || {};
+    var b = blankDay();
+    Object.keys(b).forEach(function(f){ if(d[f] === undefined) d[f] = b[f]; });
+    if(!Array.isArray(d.events)) d.events = [];
+    if(!Array.isArray(d.todos)) d.todos = [];
+    o.days[k] = d;
+  });
+  Object.keys(o.weeks).forEach(function(k){
+    var w = o.weeks[k] || {};
+    if(!Array.isArray(w.goals)) w.goals = [];
+    if(!w.notes || typeof w.notes !== 'object') w.notes = {};
+    if(typeof w.periodLog !== 'string') w.periodLog = '';
+    if(typeof w.comment !== 'string') w.comment = '';
+    o.weeks[k] = w;
+  });
+  Object.keys(o.months).forEach(function(k){
+    var m = o.months[k] || {};
+    if(!Array.isArray(m.goals)) m.goals = [];
+    if(typeof m.memo !== 'string') m.memo = '';
+    o.months[k] = m;
+  });
+  Object.keys(o.years).forEach(function(k){
+    var y = o.years[k] || {};
+    if(!Array.isArray(y.goals)) y.goals = [];
+    if(typeof y.themes !== 'string') y.themes = '';
+    o.years[k] = y;
+  });
+  o.notes.forEach(function(n){
+    if(!n.id) n.id = uid('n');
+    if(typeof n.title !== 'string') n.title = '';
+    if(typeof n.body !== 'string') n.body = '';
+    if(!n.updated) n.updated = todayKey();
+  });
+  o.goals.long.forEach(function(g){ if(!g.id) g.id = uid('gl'); });
+  o.goals.short.forEach(function(g){ if(!g.id) g.id = uid('gs'); if(typeof g.progress !== 'number') g.progress = 0; });
+  return o;
+}
+
+function loadState(){
+  try{
+    var raw = localStorage.getItem(STORE_KEY);
+    if(!raw) return null;
+    var o = JSON.parse(raw);
+    if(!o || typeof o !== 'object') return null;
+    return normalize(o);
+  }catch(e){ return null; }
+}
+var saveTimer = null;
+function saveNow(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+}
+function saveSoon(){
+  if(saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 220);
+}
+
+function dayD(k){
+  k = k || todayKey();
+  if(!state.days[k]){
+    var d = blankDay();
+    state.days[k] = d;
+  }
+  return state.days[k];
+}
+function weekD(k){
+  if(!state.weeks[k]) state.weeks[k] = { goals:[], notes:{}, periodLog:'' };
+  return state.weeks[k];
+}
+function monthD(k){
+  if(!state.months[k]) state.months[k] = { goals:[], memo:'' };
+  return state.months[k];
+}
+function yearD(k){
+  if(!state.years[k]) state.years[k] = { goals:[], themes:'' };
+  return state.years[k];
+}
+
+/* ---------------- seed ---------------- */
+function seedData(){
+  var seeded = { title:'Diary Book', habits:[], days:{}, weeks:{}, months:{}, years:{}, notes:[], goals:{ long:[], short:[], review:'' } };
+  var s = seeded;
+
+  var base = [
+    ['SL','Sleep','건강관리',0.86],
+    ['WK','Walk','건강관리',0.60],
+    ['WO','Workout','건강관리',0.33],
+    ['WT','Drink water','생활',0.78],
+    ['VT','Vitamins','건강관리',0.70],
+    ['RD','Reading','생활',0.54]
+  ];
+  var i, d;
+  var seedStart = parseYmd('2026-01-01');
+  var seedEnd = parseYmd('2026-12-01');
+  base.forEach(function(b, idx){
+    var hb = { id:'h_'+(idx+1), icon:b[0], name:b[1], category:b[2], since:'2026-01-01', log:{} };
+    var dd = seedStart;
+    while(dd <= seedEnd){
+      var k = ymd(dd);
+      var dow = dd.getDay();
+      var rate = b[3];
+      if(k < '2026-11-01') rate = b[3] * 0.62;
+      else if(k < '2026-11-10') rate = b[3] * 0.85;
+      rate = rate * ((dow === 0 || dow === 6) ? 0.8 : 1);
+      if(h1(b[0] + k) < rate) hb.log[k] = true;
+      dd = addDays(dd, 1);
+    }
+    s.habits.push(hb);
+  });
+  /* a handful of perfect habit days scattered through the year */
+  (function(){
+    var pd = parseYmd('2026-01-02');
+    var pend = parseYmd('2026-11-30');
+    while(pd <= pend){
+      var pk = ymd(pd);
+      if(h1('perfect' + pk) < 0.035){
+        s.habits.forEach(function(hb){ hb.log[pk] = true; });
+      }
+      pd = addDays(pd, 1);
+    }
+  })();
+
+  /* today's story: 4 of 6 done */
+  var done = ['h_1','h_2','h_4','h_5'];
+  s.habits.forEach(function(hb){
+    if(done.indexOf(hb.id) >= 0) hb.log['2026-12-01'] = true;
+    else delete hb.log['2026-12-01'];
+  });
+
+  /* days */
+  s.days['2026-12-01'] = {
+    wake:'06:40', bed:'23:10',
+    /* neutral sample day */
+    sleepJournal:'얕게 잤다. 새벽 세 시쯤 한 번 깼다.',
+    morning:'09:00 사무실 도착. 연말이라 일정이 빡빡할 것 같다.',
+    joy:'점심에 국수 한 그릇. 국물이 좋았다.',
+    reset:'자료 정리하다 지쳐서 3분 멍때리기.',
+    tomorrow:'오전 팀 미팅, 오후 자료 정리.',
+    comment:'12월 첫날. 새 달력 펴놓고 시작.',
+    log:'아침 회의 자료 순서를 바꿨다. 반응이 좋아서 그대로 두기로.',
+    body:'컨디션 7/10. 어깨가 뻐근하고 조금 피곤하다.',
+    notes:'주말에 볼 영화 후보 정리해 두기.',
+    events:[
+      { id:uid('e'), time:'07:30', text:'지하철 출근' },
+      { id:uid('e'), time:'09:00', text:'팀 주간 미팅' },
+      { id:uid('e'), time:'19:30', text:'친구랑 저녁' }
+    ],
+    todos:[
+      { id:uid('t'), text:'메일 정리', done:true },
+      { id:uid('t'), text:'주간 보고서 작성', done:true },
+      { id:uid('t'), text:'연말 일정 확인', done:false }
+    ]
+  };
+  s.days['2026-11-28'] = Object.assign(blankDay(), {
+    wake:'11:10', bed:'01:20',
+    morning:'늦잠. 오늘은 천천히.',
+    log:'친구랑 영화 보고 저녁. 오랜만에 긴 산책.',
+    joy:'영화관 팝콘 냄새.',
+    comment:'주말다운 하루.',
+    events:[{ id:uid('e'), time:'14:00', text:'영화 관람' },{ id:uid('e'), time:'18:30', text:'친구랑 저녁' }],
+    todos:[{ id:uid('t'), text:'주말 장보기', done:true }]
+  });
+  s.days['2026-11-29'] = Object.assign(blankDay(), {
+    wake:'09:20', bed:'22:40',
+    morning:'집 정리.',
+    log:'겨울옷 꺼내서 바꿔 넣었다. 안 쓰는 옷 한 봉지 버렸다.',
+    comment:'정리하면 기분이 낫다.',
+    events:[],
+    todos:[{ id:uid('t'), text:'겨울옷 정리', done:true },{ id:uid('t'), text:'휴대폰 백업', done:false }]
+  });
+  var extra = {
+    '2026-12-03': { events:[{ id:uid('e'), time:'13:00', text:'점심 약속 — 근처 식당' }], todos:[{ id:uid('t'), text:'12월 근무표 확인', done:false }] },
+    '2026-12-05': { events:[{ id:uid('e'), time:'14:00', text:'부서 세미나' }], todos:[] },
+    '2026-12-07': { events:[{ id:uid('e'), time:'14:00', text:'전시회 예매 오픈' }], todos:[{ id:uid('t'), text:'13:50 접속 준비', done:false }] },
+    '2026-12-14': { events:[{ id:uid('e'), time:'19:00', text:'정기 점검 회의' }], todos:[] },
+    '2026-12-23': { events:[{ id:uid('e'), time:'20:00', text:'크리스마스 선물 포장' }], todos:[] },
+    '2026-12-24': { events:[
+        { id:uid('e'), time:'15:00', text:'전시회 (예매 2매)' },
+        { id:uid('e'), time:'18:30', text:'크리스마스 이브 디너 2인' }
+      ], todos:[{ id:uid('t'), text:'예약 확인', done:false }] },
+    '2026-12-25': { events:[{ id:uid('e'), time:'12:00', text:'성탄절 — 가족과 하루' }], todos:[] },
+    '2026-12-31': { events:[{ id:uid('e'), time:'20:00', text:'연말 마감 정리' }], todos:[{ id:uid('t'), text:'한 해 돌아보기', done:false }] }
+  };
+  Object.keys(extra).forEach(function(k){
+    var b = blankDay();
+    b.events = extra[k].events;
+    b.todos = extra[k].todos;
+    s.days[k] = b;
+  });
+
+  /* weeks */
+  s.weeks['2026-W49'] = {
+    goals:[
+      { id:uid('wg'), text:'매일 7시간 이상 수면', done:false },
+      { id:uid('wg'), text:'운동 3회', done:false },
+      { id:uid('wg'), text:'연말 정산 서류 준비', done:true }
+    ],
+    periodLog:'12월 시작. 연말 마감 준비 주간. 무리하게 약속 잡지 않기.',
+    notes:{ '2026-12-01':'오픈 준비 빠듯했다' }
+  };
+  s.weeks['2026-W48'] = {
+    goals:[{ id:uid('wg'), text:'주말에 집 정리하기', done:true }],
+    periodLog:'이사 온 집 정리와 겨울옷 정리.',
+    notes:{}
+  };
+
+  /* months */
+  s.months['2026-12'] = {
+    goals:[
+      { id:uid('mg'), text:'연말 마감 목표 달성', done:false },
+      { id:uid('mg'), text:'크리스마스 준비 일찍 끝내기', done:false },
+      { id:uid('mg'), text:'하루 30분 독서', done:false }
+    ],
+    memo:'12월은 조용히 마무리하기.\n- 약속은 주 2회까지\n- 연말 정산 12/15 전에\n- 12/24 동선 미리 확인'
+  };
+  s.months['2026-11'] = {
+    goals:[{ id:uid('mg'), text:'겨울옷·집 정리', done:true }],
+    memo:'이사하고 적응한 달.'
+  };
+
+  /* year */
+  s.years['2026'] = {
+    themes:'정리와 리듬 — 크게 벌이지 않고 매일 조금씩.',
+    goals:[
+      { id:uid('yg'), text:'사이드 프로젝트 첫 배포', done:false },
+      { id:uid('yg'), text:'주 3회 운동으로 체력 만들기', done:false },
+      { id:uid('yg'), text:'1,000만 원 모으기', done:true }
+    ]
+  };
+
+  /* notes */
+  s.notes = [
+    { id:uid('n'), title:'크리스마스 이브 동선', updated:'2026-11-29',
+      body:'12.24 (목)\n15:00 전시회 — 예매 2매\n18:30 저녁 식사 2인 (예약 확인)\n\n- 이동 30분 여유\n- 주차 미리 확인\n- 선물은 23일에 미리 포장' },
+    { id:uid('n'), title:'사이드 프로젝트 빌드 메모', updated:'2026-11-27',
+      body:'1. 온보딩 권한 요청 순서 정리\n2. 대화 히스토리 로컬 저장\n3. 위젯: 오늘 할 일 3개까지\n4. 다크모드 대비 색 정리\n5. 아이폰 듀오 펼침 화면 대응' },
+    { id:uid('n'), title:'가족 모임 준비', updated:'2026-11-26',
+      body:'1월 중 가족 모임.\n- 식당 후보 3곳 비교, 미리 예약\n- 비용 분담 이야기\n- 가족사진 촬영 예약\n- 케이크·꽃 주문처 정하기' }
+  ];
+
+  s.goals.long = [
+    { id:uid('gl'), text:'사이드 프로젝트 1.0 출시', horizon:'2027 상반기', done:false },
+    { id:uid('gl'), text:'출퇴근 30분 이내 집으로 이사', horizon:'2027 봄', done:false },
+    { id:uid('gl'), text:'1억 원 모으기', horizon:'2029', done:false }
+  ];
+  s.goals.short = [
+    { id:uid('gs'), text:'주 3회 운동 습관 만들기', progress:80 },
+    { id:uid('gs'), text:'한 달에 책 2권 읽기', progress:60 },
+    { id:uid('gs'), text:'연말 정산 서류 끝내기', progress:30 }
+  ];
+  return s;
+}
+
+/* ---------------- boot ---------------- */
+state = loadState();
+if(!state){ state = seedData(); saveNow(); }
+(function(){
+  var t = todayKey();
+  if(!state.days[t]) state.days[t] = blankDay();
+})();
+
+/* ---------------- tabs / chrome ---------------- */
+function buildTabs(){
+  var el = $('#tabs');
+  el.innerHTML = VIEWS.map(function(v){
+    return '<button class="tab" data-act="tab" data-view="' + v + '">' + v + '</button>';
+  }).join('');
+}
+function updateTabs(){
+  $all('.tab').forEach(function(b){ b.classList.toggle('active', b.dataset.view === view); });
+}
+function updateNav(){
+  var active = ['YEAR','MONTH','WEEK','DAY','HABIT'].indexOf(view) >= 0;
+  $all('.navbtn').forEach(function(b){ b.disabled = !active; });
+}
+function setBrand(){
+  var b = $('#brand');
+  if(b && document.activeElement !== b) b.textContent = state.title;
+  document.title = state.title;
+}
+
+function periodLabel(){
+  var y = cur.getFullYear(), m = cur.getMonth();
+  if(view === 'YEAR') return String(y);
+  if(view === 'MONTH') return MONTH_WORD[m].toUpperCase() + ' ' + y;
+  if(view === 'HABIT') return MONTH_WORD[m].toUpperCase() + ' ' + y + ' · HABIT';
+  if(view === 'WEEK'){
+    var ws = startOfWeek(cur), we = addDays(ws, 6), iw = isoWeek(ws);
+    return 'WEEK ' + iw.week + ' · ' + pad2(ws.getMonth()+1) + '.' + pad2(ws.getDate()) + ' — ' + pad2(we.getMonth()+1) + '.' + pad2(we.getDate());
+  }
+  if(view === 'DAY'){
+    return DOW_WORD[(cur.getDay()+6)%7].toUpperCase() + ' · ' + pad2(m+1) + '.' + pad2(cur.getDate()) + ' ' + y;
+  }
+  if(view === 'NOTES') return state.notes.length + ' NOTES';
+  if(view === 'GOAL') return 'GOALS · ' + y;
+  return 'SETTINGS';
+}
+
+/* ---------------- render ---------------- */
+function render(){
+  var L = $('#pageL'), R = $('#pageR');
+  var sl = L.scrollTop, sr = R.scrollTop;
+  var out;
+  switch(view){
+    case 'HABIT': out = habitView(); break;
+    case 'DAY': out = dayView(); break;
+    case 'WEEK': out = weekView(); break;
+    case 'MONTH': out = monthView(); break;
+    case 'YEAR': out = yearView(); break;
+    case 'NOTES': out = notesView(); break;
+    case 'GOAL': out = goalView(); break;
+    case 'SETTING': out = settingView(); break;
+    default: out = dayView();
+  }
+  L.innerHTML = out[0];
+  R.innerHTML = out[1];
+  $('#period').textContent = periodLabel();
+  updateTabs(); updateNav(); setBrand();
+  autosizeAll();
+  L.scrollTop = sl; R.scrollTop = sr;
+  if(monthAdd){
+    var inp = $('.cadin');
+    if(inp){ try{ inp.focus(); }catch(e){} }
+  }
+}
+function autosizeAll(){
+  $all('textarea.ta').forEach(autosize);
+  var nb = $('.nbody'); if(nb) autosize(nb);
+}
+function autosize(el){
+  el.style.height = 'auto';
+  var h = el.scrollHeight;
+  if(h > 0) el.style.height = h + 'px';
+}
+function foot(left, right){
+  return '<div class="pfoot"><span>' + esc(left) + '</span><span>' + esc(right) + '</span></div>';
+}
+
+/* ---------------- HABIT ---------------- */
+function habitPct(h, y, m){
+  var now = new Date();
+  var dim = daysInMonth(y, m);
+  var upto = (now.getFullYear() === y && now.getMonth() === m) ? now.getDate() : dim;
+  if(y > now.getFullYear() || (y === now.getFullYear() && m > now.getMonth())) upto = 0;
+  if(upto <= 0) return 0;
+  var doneN = 0;
+  for(var d=1; d<=upto; d++){ if(h.log[y + '-' + pad2(m+1) + '-' + pad2(d)]) doneN++; }
+  return Math.round(doneN / upto * 100);
+}
+
+function habitPct30(h){
+  var t = todayDate(), n = 30, done = 0;
+  for(var i=0; i<n; i++){ if(h.log[ymd(addDays(t, -i))]) done++; }
+  return Math.round(done / n * 100);
+}
+
+function grassHTML(){
+  var year = cur.getFullYear();
+  var start = new Date(year, 0, 1);
+  start = addDays(start, -start.getDay());       /* back to Sunday */
+  var last = new Date(year, 11, 31);
+  var cols = [], d = new Date(start);
+  while(d <= last){ cols.push(new Date(d)); d = addDays(d, 7); }
+  var total = state.habits.length || 1;
+
+  var labels = '', prevLabelCol = -9;
+  var dots = '';
+  for(var c=0; c<cols.length; c++){
+    var label = '';
+    for(var r=0; r<7; r++){
+      var day = addDays(cols[c], r);
+      if(day.getFullYear() === year && day.getDate() === 1 && c - prevLabelCol >= 4){
+        label = MONTH_ABBR[day.getMonth()];
+        prevLabelCol = c;
+      }
+    }
+    labels += '<span>' + label + '</span>';
+
+    for(var r2=0; r2<7; r2++){
+      var dd = addDays(cols[c], r2);
+      var cls = 'gcell', title = '';
+      if(dd.getFullYear() !== year){ dots += '<i class="gcell" style="background:transparent"></i>'; continue; }
+      var k = ymd(dd);
+      var doneN = 0;
+      state.habits.forEach(function(hb){ if(hb.log[k]) doneN++; });
+      if(doneN > 0){
+        var ratio = doneN / total;
+        cls += ratio >= 0.75 ? ' l3' : (ratio >= 0.4 ? ' l2' : ' l1');
+        title = (dd.getMonth()+1) + '.' + pad2(dd.getDate()) + ' · ' + doneN + '/' + total;
+      }
+      dots += '<i class="' + cls + '" title="' + title + '"></i>';
+    }
+  }
+  return '<div class="grassbox">'
+    + '<div class="gmonths" style="grid-template-columns:repeat(' + cols.length + ',1fr)">' + labels + '</div>'
+    + '<div class="grass" style="grid-template-columns:repeat(' + cols.length + ',1fr)">' + dots + '</div>'
+    + '<div class="glegend"><span>less</span><i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><span>more</span></div>'
+    + '</div>';
+}
+
+function monthTrackerHTML(){
+  var y = cur.getFullYear(), m = cur.getMonth();
+  var mk = y + '-' + pad2(m+1);
+  var dim = daysInMonth(y, m);
+  var head = '<tr><th class="hname"></th>';
+  for(var d=1; d<=dim; d++) head += '<th class="hday">' + d + '</th>';
+  head += '</tr>';
+  var rows = '';
+  state.habits.forEach(function(h){
+    rows += '<tr><td class="hname"><b>' + esc(h.icon) + '</b>' + esc(h.name) + '</td>';
+    for(var dd=1; dd<=dim; dd++){
+      var on = h.log[mk + '-' + pad2(dd)];
+      rows += '<td class="c"><i class="hd' + (on ? ' on' : '') + '"></i></td>';
+    }
+    rows += '</tr>';
+  });
+  return '<table class="hgrid"><colgroup><col class="hnamec">'
+    + new Array(dim+1).join('<col>') + '</colgroup>'
+    + head + rows + '</table>';
+}
+
+function habitView(){
+  var y = cur.getFullYear(), m = cur.getMonth();
+  var mk = y + '-' + pad2(m+1);
+  var tk = todayKey();
+  var hab = state.habits;
+  var total = hab.length;
+  var todayDone = hab.filter(function(h){ return h.log[tk]; }).length;
+
+  var now = new Date();
+  var dim = daysInMonth(y, m);
+  var upto = (now.getFullYear() === y && now.getMonth() === m) ? now.getDate() : dim;
+  if(upto > dim) upto = dim;
+  var cellTotal = 0, cellDone = 0, perfect = 0;
+  for(var dd0=1; dd0<=upto; dd0++){
+    var kk = mk + '-' + pad2(dd0), dayDone = 0;
+    hab.forEach(function(h){ if(h.log[kk]) dayDone++; });
+    cellDone += dayDone;
+    if(total && dayDone === total) perfect++;
+  }
+  cellTotal = upto * total;
+  var pct = cellTotal ? Math.round(cellDone / cellTotal * 100) : 0;
+  var dailyAvg = upto ? (cellDone / upto).toFixed(1) : '0.0';
+
+  var left =
+    '<div class="ph"><h2>Habit</h2><span class="phsub">' + y + ' · 연간 기록</span></div>'
+    + '<div class="stats">'
+    +   '<div class="stat"><b>' + total + '</b><span>진행 중 습관</span></div>'
+    +   '<div class="stat"><b>' + todayDone + '/' + total + '</b><span>오늘 완료</span></div>'
+    +   '<div class="stat"><b>' + pct + '<i>%</i></b><span>' + MONTH_KO[m] + ' 달성률</span></div>'
+    + '</div>'
+    + '<div class="sec">'
+    +   '<div class="sech"><span class="lbl">' + y + ' HABIT MATRIX</span><span class="tail">연간 잔디</span></div>'
+    +   grassHTML()
+    + '</div>'
+    + '<div class="sec">'
+    +   '<div class="sech"><span class="lbl">' + MONTH_WORD[m].toUpperCase() + '</span><span class="tail">월간 습관 트래커</span></div>'
+    +   monthTrackerHTML()
+    +   '<div class="wstat" style="margin-top:12px;margin-bottom:0">'
+    +     '<div><b>' + cellDone + '</b><span>' + MONTH_KO[m] + ' 체크</span></div>'
+    +     '<div><b>' + perfect + '</b><span>완벽한 날</span></div>'
+    +     '<div><b>' + dailyAvg + '</b><span>하루 평균</span></div>'
+    +   '</div>'
+    + '</div>'
+    + foot('SAMPLE · ' + MONTH_ABBR[m] + ' ' + y, 'HABIT');
+
+  /* right page — habit cards by category */
+  var groups = {};
+  hab.forEach(function(h){ (groups[h.category] = groups[h.category] || []).push(h); });
+  var order = CATS.filter(function(c){ return groups[c]; });
+  Object.keys(groups).forEach(function(c){ if(order.indexOf(c) < 0) order.push(c); });
+
+  var cards = '';
+  order.forEach(function(c){
+    cards += '<div class="hcat"><span>' + esc(c) + '</span><span class="cnt">' + groups[c].length + '</span></div>';
+    cards += '<div class="hcards">';
+    groups[c].forEach(function(h){
+      var on = !!h.log[tk];
+      cards += '<div class="hcard">'
+        + '<div class="hn"><span class="hic">' + esc(h.icon) + '</span>' + esc(h.name) + '</div>'
+        + '<div class="hs">since ' + esc(String(h.since || '').replace(/-/g, '.')) + '</div>'
+        + '<div class="hp"><b>' + habitPct30(h) + '%</b> 최근 30일</div>'
+        + '<button class="sw' + (on ? ' on' : '') + '" data-act="habit" data-id="' + h.id + '" data-date="' + tk + '" title="오늘 완료 토글">' + (on ? 'ON' : 'OFF') + '</button>'
+        + '<button class="xbtn hx" data-act="habit.del" data-id="' + h.id + '" title="삭제">×</button>'
+        + '</div>';
+    });
+    cards += '</div>';
+  });
+
+  var opts = CATS.map(function(c){ return '<option>' + c + '</option>'; }).join('');
+
+  var right =
+    '<div class="ph"><h2>Category</h2><span class="phsub">오늘 ' + todayDone + '/' + total + '</span></div>'
+    + (cards || '<div class="empty">아직 습관이 없습니다. 아래에서 첫 습관을 추가해 보세요.</div>')
+    + '<div class="addform">'
+    +   '<div class="lbl">새 습관 추가</div>'
+    +   '<input class="inline" id="newHabitName" placeholder="예) Stretch 10 min" autocomplete="off" data-enter="habit.add">'
+    +   '<div class="row"><select class="mini" id="newHabitCat">' + opts + '</select>'
+    +   '<button class="btn dark" data-act="habit.add">추가</button></div>'
+    + '</div>'
+    + '<p class="hint" style="margin-top:14px;line-height:1.75">카드의 ON / OFF는 <b>오늘</b> 하루를 체크합니다. 왼쪽 트래커는 이 달 전체, 위 잔디는 올해 전체 기록입니다. 습관을 지우면 그 기록도 함께 사라집니다.</p>'
+    + foot(MONTH_ABBR[m] + ' ' + y, 'HABIT ' + total);
+
+  return [left, right];
+}
+
+/* ---------------- DAY ---------------- */
+function sleepText(wake, bed){
+  if(!wake || !bed) return '—';
+  var w = wake.split(':'), b = bed.split(':');
+  if(w.length < 2 || b.length < 2) return '—';
+  var wm = (+w[0]) * 60 + (+w[1]), bm = (+b[0]) * 60 + (+b[1]);
+  var diff = wm - bm;
+  if(diff <= 0) diff += 24 * 60;
+  return Math.floor(diff/60) + 'H ' + pad2(diff % 60) + 'M';
+}
+
+function taField(label, k, f, ph, cls){
+  var v = dayD(k)[f] || '';
+  return '<div class="field"><span class="lbl">' + label + '</span>'
+    + '<textarea class="ta ' + (cls||'') + '" rows="1" placeholder="' + esc(ph||'') + '" '
+    + 'data-t="day" data-f="' + f + '" data-date="' + k + '">' + esc(v) + '</textarea></div>';
+}
+
+function dayView(){
+  var k = ymd(cur);
+  var d = dayD(k);
+  var dowIdx = (cur.getDay()+6)%7;
+  var isToday = (k === todayKey());
+  var total = state.habits.length;
+  var doneN = state.habits.filter(function(h){ return h.log[k]; }).length;
+
+  var habBtns = state.habits.map(function(h){
+    return '<button class="hb' + (h.log[k] ? ' on' : '') + '" data-act="habit" data-id="' + h.id + '" data-date="' + k + '" title="' + esc(h.name) + '">' + esc(h.icon) + '</button>';
+  }).join('');
+
+  var left =
+    '<div class="dayhead">'
+    +   '<div><h2>' + pad2(cur.getMonth()+1) + '.' + pad2(cur.getDate()) + '</h2>'
+    +   '<div class="dow" style="margin-top:4px">' + DOW_WORD[dowIdx].toUpperCase() + (isToday ? ' · TODAY' : '') + '</div></div>'
+    +   '<div class="dr"><input type="date" class="datein" data-act="pickdate" value="' + k + '" aria-label="날짜 선택"></div>'
+    + '</div>'
+    + '<div class="drow">'
+    +   '<span class="lbl">WAKE UP</span><input class="timein" type="text" inputmode="numeric" maxlength="5" placeholder="--:--" value="' + esc(d.wake) + '" data-t="day" data-f="wake" data-date="' + k + '">'
+    +   '<span class="lbl">IN BED</span><input class="timein" type="text" inputmode="numeric" maxlength="5" placeholder="--:--" value="' + esc(d.bed) + '" data-t="day" data-f="bed" data-date="' + k + '">'
+    +   '<span class="badge" id="sleepBadge">' + sleepText(d.wake, d.bed) + '</span>'
+    + '</div>'
+    + '<div class="habrow">'
+    +   '<span class="lbl" style="flex:0 0 auto">HABIT</span>'
+    +   '<div class="habicons">' + (habBtns || '<span class="hint">습관이 없습니다 — HABIT 탭에서 추가</span>') + '</div>'
+    +   '<span class="hbcount">' + doneN + '/' + total + '</span>'
+    + '</div>'
+    + taField('SLEEP JOURNAL', k, 'sleepJournal', '잠은 어땠나요')
+    + taField('MORNING NOTE', k, 'morning', '아침에 떠오른 것')
+    + taField('JOY', k, 'joy', '오늘 좋았던 것')
+    + taField('RESET', k, 'reset', '숨 고르기')
+    + taField('TOMORROW', k, 'tomorrow', '내일 할 일')
+    + taField('COMMENT', k, 'comment', '한 줄 코멘트')
+    + foot(pad2(cur.getMonth()+1) + ' ' + pad2(cur.getDate()) + ' · ' + cur.getFullYear(), 'DAY');
+
+  var evtRows = d.events.map(function(e){
+    return '<div class="listrow">'
+      + '<input class="timein small" type="text" inputmode="numeric" maxlength="5" placeholder="--:--" value="' + esc(e.time) + '" data-t="evt" data-id="' + e.id + '" data-f="time">'
+      + '<input class="evt-txt" value="' + esc(e.text) + '" placeholder="무엇을" data-t="evt" data-id="' + e.id + '" data-f="text">'
+      + '<button class="xbtn" data-act="evt.del" data-id="' + e.id + '" title="삭제">×</button>'
+      + '</div>';
+  }).join('');
+
+  var todoDone = d.todos.filter(function(t){ return t.done; }).length;
+  var todoRows = d.todos.map(function(t){
+    return '<div class="listrow' + (t.done ? ' done' : '') + '">'
+      + '<button class="chk' + (t.done ? ' on' : '') + '" data-act="todo.toggle" data-id="' + t.id + '" aria-label="완료"></button>'
+      + '<input class="todo-txt" value="' + esc(t.text) + '" placeholder="할 일" data-t="todo" data-id="' + t.id + '" data-f="text">'
+      + '<button class="xbtn" data-act="todo.del" data-id="' + t.id + '" title="삭제">×</button>'
+      + '</div>';
+  }).join('');
+
+  var right =
+    '<div class="ph"><h2>' + DOW[dowIdx] + '</h2><span class="phsub">EVENT · TO DO · LOG</span></div>'
+    + '<div class="sec">'
+    +   '<div class="sech"><span class="lbl">EVENT</span><span class="tail">' + d.events.length + '</span></div>'
+    +   (evtRows || '<div class="empty">일정이 없습니다.</div>')
+    +   '<button class="addbtn" data-act="evt.add" data-date="' + k + '">＋ 일정 추가</button>'
+    + '</div>'
+    + '<div class="sec">'
+    +   '<div class="todohead"><span class="lbl">TO DO</span><span class="cnt">' + todoDone + '/' + d.todos.length + '</span></div>'
+    +   (todoRows || '<div class="empty">할 일이 없습니다.</div>')
+    +   '<button class="addbtn" data-act="todo.add" data-date="' + k + '">＋ 할 일 추가</button>'
+    + '</div>'
+    + '<div class="sec">'
+    +   '<div class="sech"><span class="lbl">LOG</span></div>'
+    +   '<textarea class="ta lg" rows="6" placeholder="오늘 있었던 일" data-t="day" data-f="log" data-date="' + k + '">' + esc(d.log) + '</textarea>'
+    + '</div>'
+    + '<div class="sec">'
+    +   '<div class="sech"><span class="lbl">BODY</span><span class="tail">컨디션</span></div>'
+    +   '<textarea class="ta small" rows="2" placeholder="몸 상태, 컨디션" data-t="day" data-f="body" data-date="' + k + '">' + esc(d.body) + '</textarea>'
+    + '</div>'
+    + '<div class="sec">'
+    +   '<div class="sech"><span class="lbl">NOTES</span></div>'
+    +   '<textarea class="ta small" rows="2" placeholder="메모" data-t="day" data-f="notes" data-date="' + k + '">' + esc(d.notes) + '</textarea>'
+    + '</div>'
+    + foot('AUTO-SAVED', DOW[dowIdx]);
+
+  return [left, right];
+}
+
+/* ---------------- WEEK ---------------- */
+function weekDayMeta(k){
+  var d = state.days[k];
+  if(!d) return { meta:'', has:false, todoDone:0, todoAll:0, evt:0, habits:0 };
+  var evts = d.events.filter(function(e){ return e.text; });
+  var todoDone = d.todos.filter(function(t){ return t.done; }).length;
+  var habits = state.habits.filter(function(h){ return h.log[k]; }).length;
+  var bits = [];
+  if(evts.length) bits.push(evts[0].time ? evts[0].time + ' ' + evts[0].text : evts[0].text);
+  if(d.todos.length) bits.push('할 일 ' + todoDone + '/' + d.todos.length);
+  if(!bits.length && (d.log || d.morning || d.comment)) bits.push((d.log || d.morning || d.comment).slice(0, 28));
+  return { meta:bits.join(' · '), has:!!(d.log || d.events.length || d.todos.length || d.morning || d.comment),
+           todoDone:todoDone, todoAll:d.todos.length, evt:evts.length, habits:habits };
+}
+
+function weekDayHTML(ws, idx, wk){
+  var k = ymd(addDays(ws, idx));
+  var meta = weekDayMeta(k);
+  var isToday = (k === todayKey());
+  return '<div class="wday">'
+    + '<div class="wdhead">'
+    +   '<button class="wdnum" data-act="godate" data-date="' + k + '" title="DAY로 열기">' + pad2(addDays(ws, idx).getDate()) + '</button>'
+    +   '<span class="wdow">' + DOW[idx] + '</span>'
+    +   (isToday ? '<span class="wdow" style="color:#222">· TODAY</span>' : '')
+    +   '<span class="wdmo">' + MONTH_ABBR[addDays(ws, idx).getMonth()] + '</span>'
+    + '</div>'
+    + '<div class="wdmeta">' + esc(meta.meta || '기록 없음') + '</div>'
+    + '<input class="wquick" placeholder="한 줄 메모" data-t="weeknote" data-date="' + k + '" value="' + esc(wk.notes[k] || '') + '">'
+    + '</div>';
+}
+
+function weekView(){
+  var ws = startOfWeek(cur);
+  var we = addDays(ws, 6);
+  var iw = isoWeek(ws);
+  var key = iw.year + '-W' + pad2(iw.week);
+  var wk = weekD(key);
+  var days = [0,1,2,3,4,5,6].map(function(i){ return addDays(ws, i); });
+
+  var evtCount = 0, todoDone = 0, todoAll = 0, recDays = 0;
+  days.forEach(function(dd){
+    var m = weekDayMeta(ymd(dd));
+    evtCount += m.evt; todoDone += m.todoDone; todoAll += m.todoAll; if(m.has) recDays++;
+  });
+
+  var goalRows = wk.goals.map(function(g){
+    return '<div class="mgoal gitem' + (g.done ? ' on' : '') + '">'
+      + '<button class="chk' + (g.done ? ' on' : '') + '" data-act="wgoal.toggle" data-id="' + g.id + '" aria-label="완료"></button>'
+      + '<input class="gtext" value="' + esc(g.text) + '" placeholder="목표" data-t="wgoal" data-id="' + g.id + '" data-f="text">'
+      + '<button class="xbtn" data-act="wgoal.del" data-id="' + g.id + '">×</button></div>';
+  }).join('');
+
+  var goalDone = wk.goals.filter(function(g){ return g.done; }).length;
+
+  var left =
+    '<div class="ph"><h2 class="big">Week ' + iw.week + '</h2>'
+    + '<span class="phsub">' + pad2(ws.getMonth()+1) + '.' + pad2(ws.getDate()) + ' — ' + pad2(we.getMonth()+1) + '.' + pad2(we.getDate()) + '</span></div>'
+    + '<div class="wstat">'
+    +   '<div><b>' + evtCount + '</b><span>이번 주 일정</span></div>'
+    +   '<div><b>' + todoDone + '/' + todoAll + '</b><span>할 일 완료</span></div>'
+    +   '<div><b>' + recDays + '</b><span>기록한 날</span></div>'
+    + '</div>'
+    + '<div class="sec">'
+    +   '<div class="sech"><span class="lbl">WEEKLY GOAL</span><span class="tail">' + goalDone + '/' + wk.goals.length + '</span></div>'
+    +   (goalRows || '<div class="empty">이번 주 목표를 정해 보세요.</div>')
+    +   '<button class="addbtn" data-act="wgoal.add">＋ 목표 추가</button>'
+    + '</div>'
+    + '<div class="sec">'
+    +   '<div class="sech"><span class="lbl">PERIOD LOG</span><span class="tail">W' + pad2(iw.week) + '</span></div>'
+    +   '<textarea class="ta" rows="3" placeholder="이번 주 흐름" data-t="week" data-f="periodLog" data-k="' + key + '">' + esc(wk.periodLog) + '</textarea>'
+    + '</div>'
+    + '<div class="sec">'
+    +   '<div class="sech"><span class="lbl">MON — WED</span><span class="tail">' + MONTH_KO[ws.getMonth()] + '</span></div>'
+    +   weekDayHTML(ws, 0, wk) + weekDayHTML(ws, 1, wk) + weekDayHTML(ws, 2, wk)
+    + '</div>'
+    + foot('2026 · WEEK ' + pad2(iw.week), 'WEEK');
+
+  /* week habit strip */
+  var strip = '';
+  days.forEach(function(dd, i){
+    var k = ymd(dd);
+    var n = state.habits.filter(function(h){ return h.log[k]; }).length;
+    var ratio = state.habits.length ? n / state.habits.length : 0;
+    var cls = ratio >= 0.75 ? ' l3' : (ratio >= 0.4 ? ' l2' : (n > 0 ? ' l1' : ''));
+    strip += '<div style="text-align:center">'
+      + '<div class="grass" style="display:flex;justify-content:center"><i class="gcell' + cls + '" style="width:12px;height:12px;border-radius:50%"></i></div>'
+      + '<div style="font-size:6.5px;color:#B0A99C;letter-spacing:.06em;margin-top:4px">' + DOW[i] + '</div>'
+      + '<div style="font-size:8px;color:' + (k === todayKey() ? '#222' : '#9A948A') + '">' + pad2(dd.getDate()) + '</div>'
+      + '</div>';
+  });
+
+  var right =
+    '<div class="ph"><h2>Days</h2><span class="phsub">' + recDays + ' / 7 RECORDED</span></div>'
+    + '<div class="sec">'
+    +   '<div class="sech"><span class="lbl">THU — SUN</span><span class="tail">' + MONTH_KO[we.getMonth()] + '</span></div>'
+    +   weekDayHTML(ws, 3, wk) + weekDayHTML(ws, 4, wk) + weekDayHTML(ws, 5, wk) + weekDayHTML(ws, 6, wk)
+    + '</div>'
+    + '<div class="sec">'
+    +   '<div class="sech"><span class="lbl">이번 주 습관</span><span class="tail">' + (state.habits.length || 0) + ' habits</span></div>'
+    +   '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;border-top:1px solid var(--line);padding-top:8px">' + strip + '</div>'
+    + '</div>'
+    + '<div class="sec">'
+    +   '<div class="sech"><span class="lbl">WEEK COMMENT</span><span class="tail">한 주 마무리</span></div>'
+    +   '<textarea class="ta" rows="3" placeholder="이번 주를 한 줄로" data-t="week" data-f="comment" data-k="' + key + '">' + esc(wk.comment || '') + '</textarea>'
+    + '</div>'
+    + foot('RECORDS ' + recDays + '/7', 'WEEK ' + pad2(iw.week));
+
+  return [left, right];
+}
+
+/* ---------------- MONTH ---------------- */
+function hasRecord(k){
+  var d = state.days[k];
+  if(d && (d.log || d.morning || d.comment || d.joy || d.notes || d.sleepJournal ||
+     (d.events && d.events.length) || (d.todos && d.todos.length))) return true;
+  for(var i=0;i<state.habits.length;i++){ if(state.habits[i].log[k]) return true; }
+  return false;
+}
+
+function monthCells(y, m){
+  var first = new Date(y, m, 1);
+  var lead = (first.getDay()+6)%7;
+  var dim = daysInMonth(y, m);
+  var cells = [], i, d;
+  for(i=0;i<lead;i++) cells.push(null);
+  for(d=1;d<=dim;d++) cells.push(new Date(y, m, d));
+  while(cells.length % 7 !== 0) cells.push(null);
+  return cells;
+}
+
+function mcell(dt){
+  if(!dt) return '<div class="cell out"></div>';
+  var k = ymd(dt);
+  var dd = state.days[k];
+  var evts = dd ? dd.events.filter(function(e){ return e.text || e.time; }) : [];
+  var preview = '';
+  evts.slice(0,2).forEach(function(e){
+    preview += '<div class="ce"><b>' + esc(e.time) + '</b> ' + esc(e.text) + '</div>';
+  });
+  if(evts.length > 2) preview += '<div class="ce cmore">+' + (evts.length-2) + '</div>';
+  var logged = dd && (dd.log || dd.joy || dd.comment);
+  var isToday = (k === todayKey());
+  var addOpen = (monthAdd === k);
+  return '<div class="cell' + (isToday ? ' today' : '') + '" data-act="godate" data-date="' + k + '">'
+    + '<div class="dn">' + dt.getDate() + (logged ? '<i class="ldot"></i>' : '') + '</div>'
+    + preview
+    + (addOpen
+        ? '<input class="cadin" data-t="calevent" data-date="' + k + '" placeholder="14:00 일정">'
+        : '<button class="cad" data-act="cal.add" data-date="' + k + '" title="일정 추가">＋</button>')
+    + '</div>';
+}
+
+function monthView(){
+  var y = cur.getFullYear(), m = cur.getMonth();
+  var mk = y + '-' + pad2(m+1);
+  var md = monthD(mk);
+  var cells = monthCells(y, m);
+  var rows = cells.length / 7;
+
+  var leftGrid = '', rightGrid = '';
+  for(var r=0; r<rows; r++){
+    for(var c=0; c<7; c++){
+      if(c < 4) leftGrid += mcell(cells[r*7 + c]);
+      else rightGrid += mcell(cells[r*7 + c]);
+    }
+  }
+
+  var evtCount = 0;
+  for(var d=1; d<=daysInMonth(y, m); d++){
+    var dd = state.days[mk + '-' + pad2(d)];
+    if(dd) evtCount += dd.events.filter(function(e){ return e.text; }).length;
+  }
+
+  var left =
+    '<div class="pagefill">'
+    + '<div class="mhead"><h2>' + MONTH_WORD[m] + '</h2><span class="my">' + y + ' · ' + evtCount + ' EVENTS</span></div>'
+    + '<div class="calhead l"><span>MON</span><span>TUE</span><span>WED</span><span>THU</span></div>'
+    + '<div class="cal l">' + leftGrid + '</div>'
+    + foot(MONTH_ABBR[m] + ' ' + y, 'MONTH')
+    + '</div>';
+
+  var goalRows = md.goals.map(function(g){
+    return '<div class="mgoal' + (g.done ? ' on' : '') + '">'
+      + '<button class="chk' + (g.done ? ' on' : '') + '" data-act="mgoal.toggle" data-id="' + g.id + '" aria-label="완료"></button>'
+      + '<input class="gtext" value="' + esc(g.text) + '" placeholder="목표" data-t="mgoal" data-id="' + g.id + '" data-f="text">'
+      + '<button class="xbtn" data-act="mgoal.del" data-id="' + g.id + '">×</button></div>';
+  }).join('');
+
+  var right =
+    '<div class="pagefill">'
+    + '<div class="mhead"><h2>' + MONTH_ABBR[m] + '</h2><span class="my">MEMO · GOAL</span></div>'
+    + '<div class="mrow">'
+    +   '<div>'
+    +     '<div class="calhead r"><span>FRI</span><span>SAT</span><span>SUN</span></div>'
+    +     '<div class="cal r">' + rightGrid + '</div>'
+    +   '</div>'
+    +   '<aside class="mside">'
+    +     '<span class="lbl">MONTHLY GOAL</span>'
+    +     (goalRows || '<div class="empty" style="padding:2px 0 4px;font-size:9px">목표 없음</div>')
+    +     '<button class="addbtn" data-act="mgoal.add">＋ 추가</button>'
+    +     '<span class="lbl" style="margin-top:14px">MEMO</span>'
+    +     '<textarea class="ta tiny" data-t="month" data-f="memo" data-k="' + mk + '" placeholder="이번 달 메모">' + esc(md.memo) + '</textarea>'
+    +   '</aside>'
+    + '</div>'
+    + foot('AUTO-SAVED', 'MONTH')
+    + '</div>';
+
+  return [left, right];
+}
+
+/* ---------------- YEAR ---------------- */
+function yearMark(k){
+  var d = state.days[k];
+  if(d && (d.log || d.morning || d.comment || d.joy || d.notes || d.sleepJournal ||
+     (d.events && d.events.length) || (d.todos && d.todos.length))) return 2;
+  var n = 0, total = state.habits.length;
+  if(!total) return 0;
+  for(var i=0;i<total;i++){ if(state.habits[i].log[k]) n++; }
+  return (n * 2 >= total) ? 1 : 0;
+}
+
+function miniMonth(y, m){
+  var first = new Date(y, m, 1);
+  var lead = (first.getDay()+6)%7;
+  var dim = daysInMonth(y, m);
+  var cells = '', i, d;
+  for(i=0;i<lead;i++) cells += '<div class="md"></div>';
+  for(d=1; d<=dim; d++){
+    var k = y + '-' + pad2(m+1) + '-' + pad2(d);
+    var cls = 'md';
+    var mk = yearMark(k);
+    if(mk === 2) cls += ' hs';
+    else if(mk === 1) cls += ' h';
+    if(k === todayKey()) cls += ' td';
+    cells += '<div class="' + cls + '">' + d + '</div>';
+  }
+  var head = ['M','T','W','T','F','S','S'].map(function(w){ return '<div class="mw">' + w + '</div>'; }).join('');
+  return '<div class="mini"><h4>' + MONTH_WORD[m] + ' <em>' + y + '</em></h4>'
+    + '<div class="mgrid">' + head + cells + '</div></div>';
+}
+
+function yearView(){
+  var y = cur.getFullYear();
+  var yd = yearD(String(y));
+  var recCount = 0, perfect = 0, checks = 0;
+  var total = state.habits.length;
+  for(var m=0; m<12; m++){
+    for(var d=1; d<=daysInMonth(y, m); d++){
+      var kk = y + '-' + pad2(m+1) + '-' + pad2(d);
+      var dd = state.days[kk];
+      if(dd && (dd.log || dd.morning || dd.comment || dd.joy || dd.notes || dd.sleepJournal ||
+         (dd.events && dd.events.length) || (dd.todos && dd.todos.length))) recCount++;
+      var n = 0;
+      for(var hi=0; hi<total; hi++){ if(state.habits[hi].log[kk]) n++; }
+      checks += n;
+      if(total && n === total) perfect++;
+    }
+  }
+
+  var leftMonths = '';
+  for(var i=0;i<6;i++) leftMonths += miniMonth(y, i);
+  var rightMonths = '';
+  for(var j=6;j<12;j++) rightMonths += miniMonth(y, j);
+
+  var goalRows = yd.goals.map(function(g){
+    return '<div class="gitem' + (g.done ? ' on' : '') + '">'
+      + '<button class="chk' + (g.done ? ' on' : '') + '" data-act="ygoal.toggle" data-id="' + g.id + '" aria-label="완료"></button>'
+      + '<input class="gtext" value="' + esc(g.text) + '" placeholder="올해의 목표" data-t="ygoal" data-id="' + g.id + '" data-f="text">'
+      + '<button class="xbtn" data-act="ygoal.del" data-id="' + g.id + '">×</button></div>';
+  }).join('');
+  var goalDone = yd.goals.filter(function(g){ return g.done; }).length;
+
+  var left =
+    '<div class="ph"><h2 class="big">' + y + '</h2><span class="phsub">' + recCount + ' DAYS WRITTEN</span></div>'
+    + '<div class="sec"><div class="sech"><span class="lbl">JANUARY — JUNE</span><span class="tail">기록한 날</span></div>'
+    + '<div class="minis">' + leftMonths + '</div>'
+    + '<div class="yth"><span><i style="background:#2B2A26"></i>일기 · 기록</span><span><i style="background:#EDE8DE"></i>습관 절반 이상</span><span><i style="background:#FAF8F4;outline:1px solid #B4AC9C"></i>오늘</span></div>'
+    + '</div>'
+    + '<div class="stats" style="margin-top:4px;margin-bottom:0">'
+    +   '<div class="stat"><b>' + recCount + '</b><span>일기 쓴 날</span></div>'
+    +   '<div class="stat"><b>' + checks + '</b><span>습관 체크</span></div>'
+    +   '<div class="stat"><b>' + perfect + '</b><span>완벽한 날</span></div>'
+    + '</div>'
+    + foot('YEAR / 1 — 6', String(y));
+
+  var right =
+    '<div class="ph"><h2>' + y + '</h2><span class="phsub">JULY — DECEMBER</span></div>'
+    + '<div class="sec"><div class="sech"><span class="lbl">JULY — DECEMBER</span><span class="tail">' + MONTH_ABBR[11] + '</span></div>'
+    + '<div class="minis">' + rightMonths + '</div></div>'
+    + '<div class="sec"><div class="sech"><span class="lbl">연간 핵심 테마</span><span class="tail">THEME</span></div>'
+    + '<textarea class="ta" rows="2" placeholder="올해를 한 문장으로" data-t="year" data-f="themes" data-k="' + y + '">' + esc(yd.themes) + '</textarea></div>'
+    + '<div class="sec"><div class="sech"><span class="lbl">YEAR GOALS</span><span class="tail">' + goalDone + '/' + yd.goals.length + '</span></div>'
+    + (goalRows || '<div class="empty">올해 목표를 적어 보세요.</div>')
+    + '<button class="addbtn" data-act="ygoal.add">＋ 목표 추가</button></div>'
+    + foot(String(y), 'YEAR');
+
+  return [left, right];
+}
+
+/* ---------------- NOTES ---------------- */
+function noteDate(s){ return String(s||'').replace(/-/g,'.'); }
+
+function notesView(){
+  var q = noteQuery.trim().toLowerCase();
+  var list = state.notes.slice().sort(function(a,b){ return String(b.updated).localeCompare(String(a.updated)); });
+  if(q){
+    list = list.filter(function(n){
+      return (n.title||'').toLowerCase().indexOf(q) >= 0 || (n.body||'').toLowerCase().indexOf(q) >= 0;
+    });
+  }
+  var found = list.filter(function(n){ return n.id === selNote; });
+  if(!found.length) selNote = list.length ? list[0].id : null;
+  var curNote = null;
+  state.notes.forEach(function(n){ if(n.id === selNote) curNote = n; });
+
+  var items = list.map(function(n){
+    var firstLine = (n.body||'').split('\n').filter(function(l){ return l.trim(); })[0] || '내용 없음';
+    return '<div class="noteitem' + (n.id === selNote ? ' on' : '') + '" data-act="note.sel" data-id="' + n.id + '">'
+      + '<div class="nt">' + esc(n.title || '제목 없음') + '</div>'
+      + '<div class="np">' + esc(firstLine) + '</div>'
+      + '<div class="nd">' + noteDate(n.updated) + '</div>'
+      + '<button class="xbtn" data-act="note.del" data-id="' + n.id + '" title="삭제">×</button>'
+      + '</div>';
+  }).join('');
+
+  var left =
+    '<div class="ph"><h2>Notes</h2><span class="phsub">' + state.notes.length + ' NOTES</span></div>'
+    + '<div class="nsearch"><input class="inline" id="nsearch" placeholder="제목 · 본문 검색" data-t="notesearch" value="' + esc(noteQuery) + '"></div>'
+    + (items || '<div class="empty">' + (q ? '검색 결과가 없습니다.' : '노트가 없습니다.') + '</div>')
+    + '<button class="addbtn" data-act="note.add">＋ 새 노트</button>'
+    + foot('NOTES', String(state.notes.length));
+
+  var right;
+  if(curNote){
+    right = '<div class="nmeta"><span>NOTE</span><span>수정 ' + noteDate(curNote.updated) + '</span></div>'
+      + '<input class="ntitle" data-t="note" data-id="' + curNote.id + '" data-f="title" value="' + esc(curNote.title) + '" placeholder="제목">'
+      + '<textarea class="nbody" data-t="note" data-id="' + curNote.id + '" data-f="body" placeholder="여기에 적기">' + esc(curNote.body) + '</textarea>'
+      + foot('AUTO-SAVED', 'NOTE');
+  }else{
+    right = '<div class="ph"><h2>Note</h2><span class="phsub">EMPTY</span></div>'
+      + '<div class="empty">왼쪽에서 노트를 고르거나<br>＋ 새 노트로 시작하세요.</div>'
+      + foot('NOTES', '—');
+  }
+  return [left, right];
+}
+
+/* ---------------- GOAL ---------------- */
+function goalView(){
+  var y = cur.getFullYear();
+  var gl = state.goals.long, gs = state.goals.short;
+  var longDone = gl.filter(function(g){ return g.done; }).length;
+  var avg = gs.length ? Math.round(gs.reduce(function(a,g){ return a + (g.progress||0); },0) / gs.length) : 0;
+
+  var longRows = gl.map(function(g){
+    return '<div class="gitem' + (g.done ? ' on' : '') + '">'
+      + '<button class="chk' + (g.done ? ' on' : '') + '" data-act="goal.togglelong" data-id="' + g.id + '" aria-label="완료"></button>'
+      + '<div style="flex:1;min-width:0">'
+      +   '<input class="gtext" data-t="goallong" data-id="' + g.id + '" data-f="text" value="' + esc(g.text) + '" placeholder="목표">'
+      +   '<input class="glabel" data-t="goallong" data-id="' + g.id + '" data-f="horizon" value="' + esc(g.horizon || '') + '" placeholder="기한 (예: 2027 상반기)">'
+      + '</div>'
+      + '<button class="xbtn" data-act="goal.dellong" data-id="' + g.id + '">×</button>'
+      + '</div>';
+  }).join('');
+
+  var longLeft =
+    '<div class="ph"><h2>Goal</h2><span class="phsub">장기 · 연간</span></div>'
+    + '<div class="gsum"><span><b>' + gl.length + '</b>장기 목표</span><span><b>' + longDone + '</b>완료</span><span>' + y + '</span></div>'
+    + '<div class="sec"><div class="sech"><span class="lbl">LONG TERM</span><span class="tail">' + longDone + '/' + gl.length + '</span></div>'
+    + (longRows || '<div class="empty">큰 목표를 적어 두세요.</div>')
+    + '<button class="addbtn" data-act="goal.addlong">＋ 장기 목표 추가</button></div>'
+    + '<div class="sec"><div class="sech"><span class="lbl">회고 · 다음 단계</span><span class="tail">REVIEW</span></div>'
+    + '<textarea class="ta lg" rows="6" data-t="goalsreview" placeholder="목표를 돌아보고 다음 한 걸음을 적기">' + esc(state.goals.review || '') + '</textarea></div>'
+    + foot('GOALS', String(y));
+
+  var shortRows = gs.map(function(g){
+    var p = clamp(g.progress||0, 0, 100);
+    return '<div class="gitem" style="display:block">'
+      + '<div class="goalrow">'
+      +   '<input class="gtext" data-t="goalshort" data-id="' + g.id + '" data-f="text" value="' + esc(g.text) + '" placeholder="단기 목표">'
+      +   '<span class="pct" data-pct="' + g.id + '">' + p + '%</span>'
+      +   '<button class="xbtn" data-act="goal.delshort" data-id="' + g.id + '">×</button>'
+      + '</div>'
+      + '<input type="range" class="slider" min="0" max="100" step="5" value="' + p + '" data-t="goalshort" data-id="' + g.id + '" data-f="progress" aria-label="진행률">'
+      + '</div>';
+  }).join('');
+
+  var right =
+    '<div class="ph"><h2>Progress</h2><span class="phsub">월간 · 단기</span></div>'
+    + '<div class="gsum"><span><b>' + gs.length + '</b>단기 목표</span><span><b>' + avg + '%</b>평균 진행률</span><span>' + MONTH_KO[cur.getMonth()] + '</span></div>'
+    + '<div class="sec"><div class="sech"><span class="lbl">SHORT TERM</span><span class="tail">드래그로 진행률</span></div>'
+    + (shortRows || '<div class="empty">이번 달 목표를 추가해 보세요.</div>')
+    + '<button class="addbtn" data-act="goal.addshort">＋ 단기 목표 추가</button></div>'
+    + foot('AUTO-SAVED', 'GOAL');
+
+  return [longLeft, right];
+}
+
+/* ---------------- SETTING ---------------- */
+function settingView(){
+  var dayCount = Object.keys(state.days).length;
+  var habitDays = 0;
+  state.habits.forEach(function(h){ habitDays += Object.keys(h.log||{}).length; });
+
+  var left =
+    '<div class="ph"><h2>Setting</h2><span class="phsub">' + state.title + '</span></div>'
+    + '<div class="setrow">'
+    +   '<div><div class="sl">다이어리 이름</div><div class="sd">상단 제목과 홈 화면 이름에 쓰입니다</div></div>'
+    +   '<div class="sr"><input class="namein" data-t="state" data-f="title" value="' + esc(state.title) + '"></div>'
+    + '</div>'
+    + '<div class="setrow"><div><div class="sl">습관</div><div class="sd">진행 중 ' + state.habits.length + '개 · 체크 ' + habitDays + '회</div></div><div class="sr muted" style="font-size:10px">' + state.habits.length + '</div></div>'
+    + '<div class="setrow"><div><div class="sl">기록한 날</div><div class="sd">DAY / WEEK / MONTH에 남은 기록</div></div><div class="sr muted" style="font-size:10px">' + dayCount + '</div></div>'
+    + '<div class="setrow"><div><div class="sl">노트</div><div class="sd">NOTES 탭 문서</div></div><div class="sr muted" style="font-size:10px">' + state.notes.length + '</div></div>'
+    + '<div class="sec" style="margin-top:20px">'
+    +   '<div class="sech"><span class="lbl">iPhone Duo</span><span class="tail">홈 화면 추가</span></div>'
+    +   '<div class="guide"><b>홈 화면에 두고 쓰기</b><ol>'
+    +   '<li>이 HTML을 웹 주소로 올립니다 (GitHub Pages · Netlify · 개인 서버)</li>'
+    +   '<li>Safari로 그 주소를 엽니다</li>'
+    +   '<li>공유 → 홈 화면에 추가 → 주소창 없이 전체 화면으로 열립니다</li>'
+    +   '<li>듀오를 펼치면 좌우 2페이지, 접으면 1페이지로 바뀝니다</li>'
+    +   '</ol>'
+    +   '<p style="margin:7px 0 0;font-size:9.5px;color:#8A847A;line-height:1.7">파일 앱으로 연 로컬 파일도 열리지만, 브라우저에 따라 자동 저장이 막힐 수 있습니다. 기록을 남기려면 항상 같은 주소(또는 같은 파일)로 열어 주세요.</p>'
+    +   '</div>'
+    + '</div>'
+    + foot('SETTING', 'v1');
+
+  var right =
+    '<div class="ph"><h2>Data</h2><span class="phsub">자동 저장 · 이 브라우저</span></div>'
+    + '<div class="setrow"><div><div class="sl">JSON 내보내기</div><div class="sd">모든 기록을 파일로 저장합니다</div></div>'
+    +   '<div class="sr"><button class="btn" data-act="export">내보내기</button></div></div>'
+    + '<div class="setrow" style="display:block">'
+    +   '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px">'
+    +     '<div><div class="sl">JSON 불러오기</div><div class="sd">내보낸 파일이나 붙여넣은 JSON으로 복원</div></div>'
+    +     '<div class="sr"><button class="btn" data-act="import.toggle">열기</button></div>'
+    +   '</div>'
+    +   '<div class="impbox" id="impbox">'
+    +     '<div class="row" style="margin-top:8px"><button class="btn" data-act="import.file">파일 선택…</button>'
+    +     '<span class="hint">.json</span></div>'
+    +     '<textarea id="imptext" placeholder="또는 JSON을 여기에 붙여넣기"></textarea>'
+    +     '<div class="row end" style="margin-top:6px"><button class="btn dark" data-act="import.text">불러오기</button></div>'
+    +   '</div>'
+    +   '<input type="file" id="impfile" accept=".json,application/json" style="display:none">'
+    + '</div>'
+    + '<div class="setrow"><div><div class="sl">샘플 데이터 초기화</div><div class="sd">예시 기록으로 다시 채웁니다 (지금 기록은 사라짐)</div></div>'
+    +   '<div class="sr"><button class="btn" data-act="sample">초기화</button></div></div>'
+    + '<div class="setrow"><div><div class="sl">전체 데이터 비우기</div><div class="sd">모든 기록을 지우고 빈 다이어리로</div></div>'
+    +   '<div class="sr"><button class="btn danger" data-act="clear">비우기</button></div></div>'
+    + '<div class="sec" style="margin-top:18px">'
+    +   '<div class="sech"><span class="lbl">NOTION EMBED</span><span class="tail">웹 주소 필요</span></div>'
+    +   '<div class="guide"><b>노션에 넣기</b><ol>'
+    +   '<li>이 HTML을 웹에 올립니다 (GitHub Pages · Netlify 등)</li>'
+    +   '<li>노션에서 <code>/embed</code> 입력 → 주소 붙여넣기</li>'
+    +   '<li>파일 앱에서 연 로컬 파일은 노션이 읽지 못합니다</li>'
+    +   '</ol></div>'
+    + '</div>'
+    + '<p class="hint" style="margin-top:14px">기록은 이 기기의 브라우저 저장소(localStorage)에만 남습니다. 기기를 바꾸기 전에 JSON으로 내보내 두세요.</p>'
+    + foot('DATA', 'AUTO-SAVE ON');
+
+  return [left, right];
+}
+
+/* ---------------- service helpers ---------------- */
+var toastTimer = null;
+function toast(msg){
+  var t = $('#toast');
+  if(!t) return;
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove('on'); }, 1900);
+}
+
+function step(dir){
+  if(view === 'YEAR'){ cur = new Date(cur.getFullYear() + dir, cur.getMonth(), 1); }
+  else if(view === 'MONTH' || view === 'HABIT'){ cur = new Date(cur.getFullYear(), cur.getMonth() + dir, 1); }
+  else if(view === 'WEEK'){ cur = addDays(cur, 7 * dir); }
+  else if(view === 'DAY'){ cur = addDays(cur, dir); }
+  else return;
+  monthAdd = null;
+  render();
+}
+
+function focusLast(sel){
+  setTimeout(function(){
+    var list = $all(sel);
+    var el = list[list.length-1];
+    if(el){ el.focus(); if(el.setSelectionRange && el.value != null) el.setSelectionRange(el.value.length, el.value.length); }
+  }, 0);
+}
+
+function addCalEvent(input){
+  var k = input.dataset.date;
+  var raw = (input.value || '').trim();
+  if(raw){
+    var m = raw.match(/^(\d{1,2})[:.](\d{2})\s*(.*)$/);
+    var time = '', text = raw;
+    if(m){
+      time = pad2(+m[1]) + ':' + m[2];
+      text = m[3];
+    }
+    var d = dayD(k);
+    d.events.push({ id:uid('e'), time:time, text:text });
+    saveNow();
+  }
+  monthAdd = null;
+  render();
+  toast(raw ? '일정을 추가했습니다' : '');
+}
+
+function exportJSON(){
+  var data = JSON.stringify(state, null, 2);
+  try{
+    var blob = new Blob([data], { type:'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'diary-book-' + todayKey() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+    toast('JSON을 내보냈습니다');
+  }catch(e){ toast('내보내기에 실패했습니다'); }
+}
+
+function importJSON(text){
+  try{
+    var o = JSON.parse(text);
+    if(!o || typeof o !== 'object' || !o.days || !o.habits) throw new Error('shape');
+    state = normalize(o);
+    saveNow();
+    selNote = null;
+    monthAdd = null;
+    render();
+    toast('불러왔습니다');
+  }catch(e){
+    toast('JSON을 읽을 수 없습니다');
+  }
+}
+
+/* ---------------- value binding ---------------- */
+function findById(list, id){ for(var i=0;i<list.length;i++){ if(list[i].id === id) return list[i]; } return null; }
+
+function bindValue(el){
+  var t = el.dataset.t;
+  if(!t) return;
+  var v = el.value;
+  var f = el.dataset.f;
+  var id = el.dataset.id;
+  var k = el.dataset.date || el.dataset.k;
+
+  switch(t){
+    case 'day': dayD(k || ymd(cur))[f] = v; break;
+    case 'evt': {
+      var ev = findById(dayD(ymd(cur)).events, id); if(ev) ev[f] = v; break;
+    }
+    case 'todo': {
+      var td = findById(dayD(ymd(cur)).todos, id); if(td) td[f] = v; break;
+    }
+    case 'weeknote': {
+      var wk = weekD(weekKeyOf(parseYmd(k))); wk.notes[k] = v; break;
+    }
+    case 'week': weekD(k)[f] = v; break;
+    case 'month': monthD(k)[f] = v; break;
+    case 'year': yearD(k)[f] = v; break;
+    case 'wgoal': {
+      var g1 = findById(weekD(weekKeyOf(cur)).goals, id); if(g1) g1[f] = v; break;
+    }
+    case 'mgoal': {
+      var g2 = findById(monthD(monthKeyOf(cur)).goals, id); if(g2) g2[f] = v; break;
+    }
+    case 'ygoal': {
+      var g3 = findById(yearD(String(cur.getFullYear())).goals, id); if(g3) g3[f] = v; break;
+    }
+    case 'goallong': {
+      var g4 = findById(state.goals.long, id); if(g4) g4[f] = v; break;
+    }
+    case 'goalshort': {
+      var g5 = findById(state.goals.short, id);
+      if(g5){
+        if(f === 'progress'){
+          g5.progress = clamp(parseInt(v, 10) || 0, 0, 100);
+          var pctEl = $('[data-pct="' + id + '"]');
+          if(pctEl) pctEl.textContent = g5.progress + '%';
+        }else{ g5[f] = v; }
+      }
+      break;
+    }
+    case 'note': {
+      var n = findById(state.notes, id);
+      if(n){
+        n[f] = v;
+        n.updated = todayKey();
+        if(f === 'title'){
+          var curItem = $('.noteitem.on .nt');
+          if(curItem) curItem.textContent = v || '제목 없음';
+        }
+      }
+      break;
+    }
+    case 'state': {
+      state.title = v.trim() || 'Diary Book';
+      var b = $('#brand');
+      if(b) b.textContent = state.title;
+      document.title = state.title;
+      break;
+    }
+    case 'goalsreview':
+      state.goals.review = v;
+      break;
+    case 'notesearch':
+      noteQuery = v;
+      render();
+      var ns = $('#nsearch');
+      if(ns){ ns.focus(); try{ ns.setSelectionRange(v.length, v.length); }catch(e){} }
+      return;
+    case 'calevent':
+      return;
+    default: break;
+  }
+
+  if(el.tagName === 'TEXTAREA' && (el.classList.contains('ta') || el.classList.contains('nbody'))) autosize(el);
+  if(t === 'day' && (f === 'wake' || f === 'bed')){
+    var badge = $('#sleepBadge');
+    if(badge){
+      var d0 = dayD(k || ymd(cur));
+      badge.textContent = sleepText(d0.wake, d0.bed);
+    }
+  }
+  saveSoon();
+}
+
+/* ---------------- actions ---------------- */
+function handleAction(a, el){
+  var id = el.dataset.id;
+  var dateK = el.dataset.date;
+
+  switch(a){
+    case 'tab':
+      view = el.dataset.view;
+      monthAdd = null;
+      render();
+      break;
+    case 'prev': step(-1); break;
+    case 'next': step(1); break;
+    case 'godate':
+      if(dateK){ cur = parseYmd(dateK); view = 'DAY'; monthAdd = null; render(); }
+      break;
+
+    case 'habit': {
+      var dk = dateK || todayKey();
+      var h = findById(state.habits, id);
+      if(h){
+        if(h.log[dk]) delete h.log[dk]; else h.log[dk] = true;
+        saveNow(); render();
+      }
+      break;
+    }
+    case 'habit.add': {
+      var nameIn = $('#newHabitName');
+      var catIn = $('#newHabitCat');
+      var name = nameIn ? nameIn.value.trim() : '';
+      if(!name){ if(nameIn) nameIn.focus(); toast('습관 이름을 입력하세요'); break; }
+      var letters = name.replace(/[^A-Za-z가-힣]/g, '');
+      var icon = (letters.slice(0,2) || 'HB').toUpperCase();
+      state.habits.push({ id:uid('h'), name:name, category:(catIn && catIn.value) || '생활', icon:icon, since:todayKey(), log:{} });
+      saveNow(); render();
+      toast('습관을 추가했습니다');
+      break;
+    }
+    case 'habit.del': {
+      var hd = findById(state.habits, id);
+      if(hd && window.confirm('"' + hd.name + '" 습관과 기록을 지울까요?')){
+        state.habits = state.habits.filter(function(x){ return x.id !== id; });
+        saveNow(); render();
+      }
+      break;
+    }
+
+    case 'evt.add': {
+      var de = dayD(dateK || ymd(cur));
+      de.events.push({ id:uid('e'), time:'', text:'' });
+      saveNow(); render(); focusLast('.evt-txt');
+      break;
+    }
+    case 'evt.del': {
+      var de2 = dayD(ymd(cur));
+      de2.events = de2.events.filter(function(x){ return x.id !== id; });
+      saveNow(); render();
+      break;
+    }
+    case 'todo.add': {
+      var dt = dayD(dateK || ymd(cur));
+      dt.todos.push({ id:uid('t'), text:'', done:false });
+      saveNow(); render(); focusLast('.todo-txt');
+      break;
+    }
+    case 'todo.toggle': {
+      var dtt = dayD(ymd(cur));
+      var tt = findById(dtt.todos, id);
+      if(tt){ tt.done = !tt.done; saveNow(); render(); }
+      break;
+    }
+    case 'todo.del': {
+      var dtd = dayD(ymd(cur));
+      dtd.todos = dtd.todos.filter(function(x){ return x.id !== id; });
+      saveNow(); render();
+      break;
+    }
+
+    case 'wgoal.add': {
+      weekD(weekKeyOf(cur)).goals.push({ id:uid('wg'), text:'', done:false });
+      saveNow(); render(); focusLast('.gitem .gtext');
+      break;
+    }
+    case 'wgoal.toggle': {
+      var wg = findById(weekD(weekKeyOf(cur)).goals, id);
+      if(wg){ wg.done = !wg.done; saveNow(); render(); }
+      break;
+    }
+    case 'wgoal.del': {
+      var wkd = weekD(weekKeyOf(cur));
+      wkd.goals = wkd.goals.filter(function(x){ return x.id !== id; });
+      saveNow(); render();
+      break;
+    }
+    case 'mgoal.add': {
+      monthD(monthKeyOf(cur)).goals.push({ id:uid('mg'), text:'', done:false });
+      saveNow(); render(); focusLast('.mside .gtext');
+      break;
+    }
+    case 'mgoal.toggle': {
+      var mg = findById(monthD(monthKeyOf(cur)).goals, id);
+      if(mg){ mg.done = !mg.done; saveNow(); render(); }
+      break;
+    }
+    case 'mgoal.del': {
+      var mdd = monthD(monthKeyOf(cur));
+      mdd.goals = mdd.goals.filter(function(x){ return x.id !== id; });
+      saveNow(); render();
+      break;
+    }
+    case 'ygoal.add': {
+      yearD(String(cur.getFullYear())).goals.push({ id:uid('yg'), text:'', done:false });
+      saveNow(); render(); focusLast('.gitem .gtext');
+      break;
+    }
+    case 'ygoal.toggle': {
+      var yg = findById(yearD(String(cur.getFullYear())).goals, id);
+      if(yg){ yg.done = !yg.done; saveNow(); render(); }
+      break;
+    }
+    case 'ygoal.del': {
+      var ydd = yearD(String(cur.getFullYear()));
+      ydd.goals = ydd.goals.filter(function(x){ return x.id !== id; });
+      saveNow(); render();
+      break;
+    }
+
+    case 'goal.addlong': {
+      state.goals.long.push({ id:uid('gl'), text:'', horizon:'', done:false });
+      saveNow(); render(); focusLast('.gitem .gtext');
+      break;
+    }
+    case 'goal.togglelong': {
+      var gl = findById(state.goals.long, id);
+      if(gl){ gl.done = !gl.done; saveNow(); render(); }
+      break;
+    }
+    case 'goal.dellong': {
+      state.goals.long = state.goals.long.filter(function(x){ return x.id !== id; });
+      saveNow(); render();
+      break;
+    }
+    case 'goal.addshort': {
+      state.goals.short.push({ id:uid('gs'), text:'', progress:0 });
+      saveNow(); render(); focusLast('.gitem .gtext');
+      break;
+    }
+    case 'goal.delshort': {
+      state.goals.short = state.goals.short.filter(function(x){ return x.id !== id; });
+      saveNow(); render();
+      break;
+    }
+
+    case 'note.add': {
+      var nn = { id:uid('n'), title:'', body:'', updated:todayKey() };
+      state.notes.unshift(nn);
+      selNote = nn.id;
+      saveNow(); render();
+      setTimeout(function(){ var ti = $('.ntitle'); if(ti) ti.focus(); }, 0);
+      break;
+    }
+    case 'note.sel':
+      selNote = id;
+      render();
+      break;
+    case 'note.del': {
+      var nd = findById(state.notes, id);
+      var label = nd && nd.title ? '"' + nd.title + '"' : '이 노트';
+      if(window.confirm(label + '를 지울까요?')){
+        state.notes = state.notes.filter(function(x){ return x.id !== id; });
+        if(selNote === id) selNote = null;
+        saveNow(); render();
+      }
+      break;
+    }
+
+    case 'cal.add':
+      monthAdd = dateK;
+      render();
+      break;
+    case 'export': exportJSON(); break;
+    case 'import.toggle': {
+      var box = $('#impbox');
+      if(box) box.classList.toggle('on');
+      break;
+    }
+    case 'import.file': {
+      var f = $('#impfile');
+      if(f) f.click();
+      break;
+    }
+    case 'import.text': {
+      var ta = $('#imptext');
+      if(ta) importJSON(ta.value);
+      break;
+    }
+    case 'sample': {
+      if(window.confirm('샘플 데이터로 초기화할까요? 지금 기록은 사라집니다.')){
+        state = seedData();
+        saveNow(); selNote = null; render();
+        toast('샘플 데이터로 채웠습니다');
+      }
+      break;
+    }
+    case 'clear': {
+      if(window.confirm('모든 기록을 지울까요? 되돌릴 수 없습니다.')){
+        state = normalize({});
+        saveNow(); selNote = null; render();
+        toast('모두 지웠습니다');
+      }
+      break;
+    }
+    default: break;
+  }
+}
+
+/* ---------------- listeners ---------------- */
+document.addEventListener('click', function(e){
+  var tgt = e.target;
+  if(tgt && tgt.matches && tgt.matches('input,textarea,select,option')) return;
+  var el = tgt.closest ? tgt.closest('[data-act]') : null;
+  if(!el) return;
+  e.preventDefault();
+  handleAction(el.dataset.act, el);
+});
+
+document.addEventListener('input', function(e){
+  var el = e.target;
+  if(el.id === 'brand'){ return; }
+  if(el && el.dataset && el.dataset.t) bindValue(el);
+});
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(el.dataset && el.dataset.act === 'pickdate' && el.value){
+    cur = parseYmd(el.value);
+    render();
+    return;
+  }
+  if(el.id === 'impfile' && el.files && el.files[0]){
+    var reader = new FileReader();
+    reader.onload = function(ev){ importJSON(String(ev.target.result || '')); };
+    reader.readAsText(el.files[0]);
+  }
+});
+
+document.addEventListener('keydown', function(e){
+  var el = e.target;
+  if(el && el.dataset && el.dataset.t === 'calevent'){
+    if(e.key === 'Enter'){ e.preventDefault(); addCalEvent(el); }
+    else if(e.key === 'Escape'){ monthAdd = null; render(); }
+    return;
+  }
+  if(el && el.dataset && el.dataset.enter && e.key === 'Enter'){
+    e.preventDefault();
+    var btn = $('[data-act="' + el.dataset.enter + '"]');
+    if(btn) btn.click();
+    return;
+  }
+  var tag = (el.tagName || '').toLowerCase();
+  var typing = tag === 'input' || tag === 'textarea' || el.isContentEditable;
+  if(typing) return;
+  if(e.key === 'ArrowLeft'){ e.preventDefault(); step(-1); }
+  else if(e.key === 'ArrowRight'){ e.preventDefault(); step(1); }
+});
+
+/* brand title */
+var brandEl = $('#brand');
+if(brandEl){
+  brandEl.addEventListener('input', function(){
+    var v = brandEl.textContent.replace(/\s+/g, ' ').trim();
+    state.title = v || 'Diary Book';
+    document.title = state.title;
+    saveSoon();
+  });
+  brandEl.addEventListener('blur', function(){
+    var v = brandEl.textContent.replace(/\s+/g, ' ').trim();
+    if(!v){
+      brandEl.textContent = 'Diary Book';
+      state.title = 'Diary Book';
+    }else{
+      brandEl.textContent = v;
+      state.title = v;
+    }
+    saveNow();
+  });
+  brandEl.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){ e.preventDefault(); brandEl.blur(); }
+  });
+}
+
+/* time field format on blur: 640 / 6:4 / 06.40 -> 06:40 */
+document.addEventListener('focusout', function(e){
+  var el = e.target;
+  if(!el || !el.classList || !el.classList.contains('timein')) return;
+  var v = (el.value || '').trim();
+  var m = v.match(/^(\d{1,2})\s*[:. ]?\s*(\d{2})$/);
+  if(m){
+    var h = parseInt(m[1], 10), mi = parseInt(m[2], 10);
+    if(h <= 24 && mi < 60){
+      var nv = pad2(h % 24) + ':' + pad2(mi);
+      if(nv !== el.value){
+        el.value = nv;
+        try{ el.dispatchEvent(new Event('input', { bubbles:true })); }catch(err){}
+      }
+    }
+  }
+});
+
+window.addEventListener('beforeunload', saveNow);
+document.addEventListener('visibilitychange', function(){
+  if(document.visibilityState === 'hidden') saveNow();
+});
+
+/* ---------------- start ---------------- */
+var storageOK = true;
+try{
+  window.localStorage.setItem('__diary_probe__', '1');
+  window.localStorage.removeItem('__diary_probe__');
+}catch(err){ storageOK = false; }
+
+buildTabs();
+render();
+selNote = state.notes.length ? state.notes.slice().sort(function(a,b){ return String(b.updated).localeCompare(String(a.updated)); })[0].id : null;
+
+if(!storageOK){
+  setTimeout(function(){ toast('이 브라우저에서는 자동 저장이 제한됩니다 · SETTING에서 JSON으로 내보내세요'); }, 900);
+}
+})();
+</script>
+</body>
+</html>
